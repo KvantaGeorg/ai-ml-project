@@ -52,7 +52,9 @@ Datasets are not stored in git (`data/` is ignored), so each person downloads th
    This finds whichever format you have, resizes line images to 64 px height and writes
    `data/processed/iam/{train,val,test}.tsv`, `charset.txt` and `stats.json` (takes about a minute).
 3. Load batches for training with `model/dataset.py` (`Charset`, `make_loader`), and look at the
-   data in `notebooks/01_data_exploration.ipynb`.
+   data in `notebooks/01_data_exploration.ipynb`. Use `make_loader(..., augment=True)` for the
+   training set only: `model/augment.py` then adds small random changes (rotation, width,
+   stroke thickness, blur) to each image.
 
 Citation: U.-V. Marti and H. Bunke, *The IAM-database: an English sentence database for offline
 handwriting recognition*, IJDAR 5, 39–46, 2002.
