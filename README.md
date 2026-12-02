@@ -31,6 +31,29 @@ your inference API (an example is in the comments).
 └── data/               # datasets (git-ignored)
 ```
 
+## Data (IAM Handwriting Database)
+
+Datasets are not stored in git (`data/` is ignored), so each person downloads them once.
+
+1. Register on the official [IAM Handwriting Database](https://fki.tic.heia-fr.ch/databases/iam-handwriting-database)
+   site and download, **without unpacking**, into `data/raw/iam/`:
+   - `lines.tgz`, `ascii.tgz`, `largeWriterIndependentTextLineRecognitionTask.zip`
+2. Install packages and prepare the data (Windows: use `py` instead of `python3`):
+
+   ```bash
+   py -m pip install -r requirements.txt
+   py model/prepare_data.py
+   ```
+
+   This applies the official writer-independent split (train / val = validation sets 1+2 / test),
+   resizes line images to 64 px height and writes `data/processed/iam/{train,val,test}.tsv`,
+   `charset.txt` and `stats.json`.
+3. Load batches for training with `model/dataset.py` (`Charset`, `make_loader`), and look at the
+   data in `notebooks/01_data_exploration.ipynb`.
+
+Citation: U.-V. Marti and H. Bunke, *The IAM-database: an English sentence database for offline
+handwriting recognition*, IJDAR 5, 39–46, 2002.
+
 ## Working on it
 
 The site runs on localhost only for now (not deployed).
