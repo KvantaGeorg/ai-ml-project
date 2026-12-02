@@ -31,9 +31,24 @@ your inference API (an example is in the comments).
 └── data/               # datasets (git-ignored)
 ```
 
-## Deploy
+## Working on it
 
-Enable **GitHub Pages** (Settings → Pages → Deploy from branch `main`, root) to publish the site.
+The site runs on localhost only for now (not deployed).
+
+```bash
+git clone https://github.com/KvantaGeorg/ai-ml-project.git
+cd ai-ml-project
+python3 -m http.server 8000   # open http://localhost:8000
+```
+
+Edit, then push:
+
+```bash
+git pull
+git add -A
+git commit -m "Describe your change"
+git push
+```
 
 ## Team
 
