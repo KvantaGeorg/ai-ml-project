@@ -31,6 +31,38 @@ your inference API (an example is in the comments).
 └── data/               # datasets (git-ignored)
 ```
 
+## Data (IAM Handwriting Database)
+
+Datasets are not stored in git (`data/` is ignored), so each person downloads them once.
+
+1. Get the IAM text lines in **one** of these formats:
+   - **What we use:** the Hugging Face copy [Teklia/IAM-line](https://huggingface.co/datasets/Teklia/IAM-line).
+     Download these 3 files (about 265 MB) into `data/raw/iam-hf/`:
+     [train.parquet](https://huggingface.co/datasets/Teklia/IAM-line/resolve/main/data/train.parquet),
+     [validation.parquet](https://huggingface.co/datasets/Teklia/IAM-line/resolve/main/data/validation.parquet),
+     [test.parquet](https://huggingface.co/datasets/Teklia/IAM-line/resolve/main/data/test.parquet).
+     These are 6,482 / 976 / 2,915 lines, the writer-independent "Aachen" split used by most
+     recent papers.
+   - Or the official download: register on the [IAM Handwriting Database](https://fki.tic.heia-fr.ch/databases/iam-handwriting-database)
+     site and put `lines.tgz`, `ascii.tgz` and `largeWriterIndependentTextLineRecognitionTask.zip`
+     (not unpacked) in `data/raw/iam/`.
+2. Install packages and prepare the data (Windows: use `py` instead of `python3`):
+
+   ```bash
+   py -m pip install -r requirements.txt
+   py model/prepare_data.py
+   ```
+
+   This finds whichever format you have, resizes line images to 64 px height and writes
+   `data/processed/iam/{train,val,test}.tsv`, `charset.txt` and `stats.json` (takes about a minute).
+3. Load batches for training with `model/dataset.py` (`Charset`, `make_loader`), and look at the
+   data in `notebooks/01_data_exploration.ipynb`. Use `make_loader(..., augment=True)` for the
+   training set only: `model/augment.py` then adds small random changes (rotation, width,
+   stroke thickness, blur) to each image.
+
+Citation: U.-V. Marti and H. Bunke, *The IAM-database: an English sentence database for offline
+handwriting recognition*, IJDAR 5, 39–46, 2002.
+
 ## Working on it
 
 The site runs on localhost only for now (not deployed).
