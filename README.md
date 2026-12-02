@@ -36,9 +36,13 @@ your inference API (an example is in the comments).
 Datasets are not stored in git (`data/` is ignored), so each person downloads them once.
 
 1. Get the IAM text lines in **one** of these formats:
-   - **What we use:** the Hugging Face copy of IAM lines. Put `train.parquet`, `validation.parquet`
-     and `test.parquet` in `data/raw/iam-hf/`. These are 6,482 / 976 / 2,915 lines, the
-     writer-independent "Aachen" split used by most recent papers.
+   - **What we use:** the Hugging Face copy [Teklia/IAM-line](https://huggingface.co/datasets/Teklia/IAM-line).
+     Download these 3 files (about 265 MB) into `data/raw/iam-hf/`:
+     [train.parquet](https://huggingface.co/datasets/Teklia/IAM-line/resolve/main/data/train.parquet),
+     [validation.parquet](https://huggingface.co/datasets/Teklia/IAM-line/resolve/main/data/validation.parquet),
+     [test.parquet](https://huggingface.co/datasets/Teklia/IAM-line/resolve/main/data/test.parquet).
+     These are 6,482 / 976 / 2,915 lines, the writer-independent "Aachen" split used by most
+     recent papers.
    - Or the official download: register on the [IAM Handwriting Database](https://fki.tic.heia-fr.ch/databases/iam-handwriting-database)
      site and put `lines.tgz`, `ascii.tgz` and `largeWriterIndependentTextLineRecognitionTask.zip`
      (not unpacked) in `data/raw/iam/`.
