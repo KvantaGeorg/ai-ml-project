@@ -4,7 +4,7 @@ Example:
     from model.dataset import Charset, make_loader
 
     charset = Charset.load("data/processed/iam/charset.txt")
-    train_loader = make_loader("data/processed/iam", "train", charset, batch_size=16, shuffle=True)
+    train_loader = make_loader("data/processed/iam", "train", charset, batch_size=16, shuffle=True, augment=True)
     for batch in train_loader:
         batch["images"]          # float tensor [B, 1, H, W_max], ink = 1, background = 0
         batch["widths"]          # real width of each image before padding  [B]
@@ -21,6 +21,8 @@ import numpy as np
 import torch
 from PIL import Image
 from torch.utils.data import DataLoader, Dataset
+
+from model.augment import augment as augment_image
 
 
 class Charset:
@@ -59,9 +61,10 @@ class Charset:
 
 
 class IAMLines(Dataset):
-    def __init__(self, root, split: str, charset: Charset):
+    def __init__(self, root, split: str, charset: Charset, augment: bool = False):
         self.root = Path(root)
         self.charset = charset
+        self.augment = augment
         with open(self.root / f"{split}.tsv", encoding="utf-8", newline="") as f:
             self.rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
 
@@ -70,7 +73,10 @@ class IAMLines(Dataset):
 
     def __getitem__(self, i):
         row = self.rows[i]
-        img = np.asarray(Image.open(self.root / row["path"]).convert("L"), dtype=np.float32)
+        img = Image.open(self.root / row["path"]).convert("L")
+        if self.augment:
+            img = augment_image(img)
+        img = np.asarray(img, dtype=np.float32)
         # Invert so ink = 1 and paper = 0; padding with zeros then looks like empty paper.
         img = torch.from_numpy(1.0 - img / 255.0).unsqueeze(0)  # [1, H, W]
         return img, row["text"]
@@ -94,9 +100,10 @@ def collate(batch, charset: Charset):
 
 
 def make_loader(root, split: str, charset: Charset, batch_size: int = 16,
-                shuffle: bool = False, num_workers: int = 0) -> DataLoader:
+                shuffle: bool = False, num_workers: int = 0, augment: bool = False) -> DataLoader:
+    """Use augment=True for the training set only; val/test must stay unchanged."""
     return DataLoader(
-        IAMLines(root, split, charset),
+        IAMLines(root, split, charset, augment=augment),
         batch_size=batch_size,
         shuffle=shuffle,
         num_workers=num_workers,
