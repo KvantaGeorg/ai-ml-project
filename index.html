@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TextLens — AI Text Recognition</title>
+  <meta name="description" content="TextLens: an AI/ML project on optical character recognition (OCR) — detecting and reading text in images." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="container nav-inner">
+      <a href="#top" class="logo"><span class="logo-mark">Aa</span> TextLens</a>
+      <button class="nav-toggle" aria-label="Open menu" aria-expanded="false">☰</button>
+      <nav class="nav-links">
+        <a href="#about">About</a>
+        <a href="#pipeline">Pipeline</a>
+        <a href="#demo">Demo</a>
+        <a href="#dataset">Dataset</a>
+        <a href="#results">Results</a>
+        <a href="#team">Team</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero-inner">
+        <div>
+          <p class="eyebrow">AI / ML Project · Computer Vision</p>
+          <h1>Reading the world,<br /><span class="grad">one character at a time.</span></h1>
+          <p class="lead">
+            TextLens is a deep-learning system for text recognition (OCR): it finds text in
+            images and turns it into editable, searchable data.
+          </p>
+          <div class="cta">
+            <a href="#demo" class="btn btn-primary">Try the demo</a>
+            <a href="#pipeline" class="btn btn-ghost">How it works</a>
+          </div>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <div class="scan-card">
+            <div class="scan-line"></div>
+            <p class="scan-text">The quick brown fox<br />jumps over the lazy dog</p>
+            <span class="box b1"></span><span class="box b2"></span><span class="box b3"></span>
+          </div>
+          <pre class="scan-out">{ "text": "The quick brown fox…",
+  "confidence": 0.97 }</pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section id="about" class="section">
+      <div class="container">
+        <h2>About the project</h2>
+        <p class="section-lead">
+          <!-- TODO: replace with your project description -->
+          Describe the problem you are solving, who it is for, and why text recognition matters
+          (document digitisation, accessibility, receipts, licence plates, handwriting…).
+        </p>
+        <div class="grid-3">
+          <article class="card">
+            <div class="icon">🎯</div>
+            <h3>Goal</h3>
+            <p>Recognise printed and handwritten text from photos and scans with high accuracy.</p>
+          </article>
+          <article class="card">
+            <div class="icon">🧠</div>
+            <h3>Approach</h3>
+            <p>CNN feature extractor + sequence model (BiLSTM / Transformer) trained with CTC loss.</p>
+          </article>
+          <article class="card">
+            <div class="icon">🌍</div>
+            <h3>Impact</h3>
+            <p>Make paper documents searchable and accessible for people with visual impairments.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIPELINE -->
+    <section id="pipeline" class="section alt">
+      <div class="container">
+        <h2>ML pipeline</h2>
+        <p class="section-lead">From a raw image to structured text in five stages.</p>
+        <ol class="pipeline">
+          <li><span class="step">01</span><h4>Preprocessing</h4><p>Grayscale, denoise, deskew, binarise, resize.</p></li>
+          <li><span class="step">02</span><h4>Text detection</h4><p>Locate text regions (e.g. EAST, CRAFT, DBNet).</p></li>
+          <li><span class="step">03</span><h4>Recognition</h4><p>CRNN / TrOCR decodes each region into characters.</p></li>
+          <li><span class="step">04</span><h4>Post-processing</h4><p>Language model & spell-check to fix errors.</p></li>
+          <li><span class="step">05</span><h4>Output</h4><p>Plain text, JSON with boxes, or searchable PDF.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- DEMO -->
+    <section id="demo" class="section">
+      <div class="container">
+        <h2>Live demo</h2>
+        <p class="section-lead">
+          Upload an image with text. This template runs <a href="https://github.com/naptha/tesseract.js" target="_blank" rel="noopener">Tesseract.js</a>
+          in your browser as a baseline — swap it for your own model's API later
+          (see <code>assets/js/main.js</code>).
+        </p>
+        <div class="demo">
+          <label class="dropzone" id="dropzone">
+            <input type="file" id="file" accept="image/*" hidden />
+            <img id="preview" alt="" hidden />
+            <span id="drop-hint">📄 Drop an image here or <u>browse</u></span>
+          </label>
+          <div class="demo-out">
+            <div class="demo-controls">
+              <select id="lang" aria-label="Language">
+                <option value="eng">English</option>
+                <option value="ukr">Ukrainian</option>
+                <option value="lit">Lithuanian</option>
+                <option value="deu">German</option>
+              </select>
+              <button class="btn btn-primary" id="run" disabled>Recognise text</button>
+            </div>
+            <div class="progress" hidden><div class="bar" id="bar"></div></div>
+            <p class="status" id="status">Waiting for an image…</p>
+            <textarea id="output" rows="10" placeholder="Recognised text will appear here" readonly></textarea>
+            <p class="meta" id="meta"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DATASET -->
+    <section id="dataset" class="section alt">
+      <div class="container">
+        <h2>Dataset</h2>
+        <p class="section-lead">Datasets we train and evaluate on. <!-- TODO: update --></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Dataset</th><th>Type</th><th>Size</th><th>Use</th></tr></thead>
+            <tbody>
+              <tr><td>IAM Handwriting</td><td>Handwritten lines</td><td>~13k lines</td><td>Train / test</td></tr>
+              <tr><td>ICDAR 2015</td><td>Scene text</td><td>1.5k images</td><td>Detection</td></tr>
+              <tr><td>SynthText</td><td>Synthetic</td><td>800k images</td><td>Pre-training</td></tr>
+              <tr><td>Custom set</td><td>Receipts / docs</td><td>TBD</td><td>Fine-tuning</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULTS -->
+    <section id="results" class="section">
+      <div class="container">
+        <h2>Results</h2>
+        <p class="section-lead">Placeholder metrics — replace with your experiment results.</p>
+        <div class="grid-4">
+          <div class="stat"><span class="num">—%</span><span class="label">Character Error Rate</span></div>
+          <div class="stat"><span class="num">—%</span><span class="label">Word Error Rate</span></div>
+          <div class="stat"><span class="num">— ms</span><span class="label">Inference / image</span></div>
+          <div class="stat"><span class="num">— M</span><span class="label">Parameters</span></div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Model</th><th>CER ↓</th><th>WER ↓</th><th>Notes</th></tr></thead>
+            <tbody>
+              <tr><td>Tesseract (baseline)</td><td>—</td><td>—</td><td>Off-the-shelf</td></tr>
+              <tr><td>CRNN + CTC</td><td>—</td><td>—</td><td>Our model v1</td></tr>
+              <tr><td>TrOCR fine-tuned</td><td>—</td><td>—</td><td>Transformer</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TEAM -->
+    <section id="team" class="section alt">
+      <div class="container">
+        <h2>Team</h2>
+        <div class="grid-3">
+          <article class="card member">
+            <div class="avatar">KG</div>
+            <h3>KvantaGeorg</h3><p>Project lead</p>
+            <a href="https://github.com/KvantaGeorg" target="_blank" rel="noopener">@KvantaGeorg</a>
+          </article>
+          <article class="card member">
+            <div class="avatar">BS</div>
+            <h3>Bohdan Shablii</h3><p>ML engineer</p>
+            <a href="https://github.com/Bohdan-Shablii" target="_blank" rel="noopener">@Bohdan-Shablii</a>
+          </article>
+          <article class="card member">
+            <div class="avatar">M7</div>
+            <h3>Maksym</h3><p>Data & frontend</p>
+            <a href="https://github.com/Maksym7M" target="_blank" rel="noopener">@Maksym7M</a>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>© 2026 TextLens · AI/ML text recognition project</p>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
