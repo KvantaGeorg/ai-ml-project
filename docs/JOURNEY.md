@@ -99,3 +99,7 @@ Live check (7 Dec, scn.qntm.lt): `bit.ly/…` gets 99% from the ensemble. Link s
 data, so the hostname model treats the shortener itself as risky; it cannot know where this particular link goes.
 The deep check resolves that: it follows the redirect and shows the real destination. Good example of why the
 two layers (ML on the hostname + live signals) complement each other.
+
+Google Safe Browsing setup (7 Dec): separate Google Cloud project `scn-safebrowsing`, Safe Browsing API enabled,
+**no billing account attached** (free). Google allows the Safe Browsing API for non-commercial use only; commercial
+use would need the paid Web Risk API. The key lives only in Vercel as `GSB_API_KEY`, never in the repo.
