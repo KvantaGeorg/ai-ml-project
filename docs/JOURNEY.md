@@ -103,3 +103,6 @@ two layers (ML on the hostname + live signals) complement each other.
 Google Safe Browsing setup (7 Dec): separate Google Cloud project `scn-safebrowsing`, Safe Browsing API enabled,
 **no billing account attached** (free). Google allows the Safe Browsing API for non-commercial use only; commercial
 use would need the paid Web Risk API. The key lives only in Vercel as `GSB_API_KEY`, never in the repo.
+Verified after redeploy: `wikipedia.org` → "No match"; Google's test URLs
+`malware.testing.google.test/testing/malware/` → MALWARE and `testsafebrowsing.appspot.com/s/phishing.html` →
+SOCIAL_ENGINEERING. The key restriction (Safe Browsing API only) keeps a leaked key useless for anything else.
