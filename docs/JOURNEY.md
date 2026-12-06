@@ -128,3 +128,21 @@ Effect (`reports/allowlist_report.json`):
 - FPR 0.242 → 0.156, F1 0.824 → 0.859. **Optimistic**: the legitimate rows were sampled from the same Tranco list
   (one third from the top 10k), so we report the model metrics unchanged and present this only as the product effect.
 - PhiUSIIL test: 9 phishing and 191 legitimate rows hit the rule.
+
+### Scanner reliability and the risk gauge (7 Dec)
+Phone test: some codes from the test sheet (ktu.edu and others) did not scan in SCN but did in the phone camera.
+Cause, reproduced offline: jsQR decoded the whole camera frame downscaled to 720 px. With several QR codes in
+view, the neighbours' finder patterns confuse it, and each code gets small. Simulation (each of the 12 sheet codes
+centred in a 1280×720 frame with its neighbours visible): old pipeline **0/24** decoded.
+Fix in `scn/app.js`:
+- Decode the **centre crop** of the frame, cycling through crop sizes 50% → 72% → 36% → 100%, at most 640 px.
+  The scan frame overlay was shrunk to match. Simulation: **24/24**, mostly on the first pass, 4–23 ms per frame.
+- Use the browser's native **BarcodeDetector** first where it exists (Chrome on Android). It handles several
+  codes, and we pick the one nearest the centre.
+- Camera asks for 1080p with continuous focus. Scanning every ~40 ms instead of 140 ms. Short vibration on success.
+- Photo upload tries native → all crops → full image.
+
+Risk display: the headline is now "Estimated phishing risk" with a 0–100 gauge, a Low / Uncertain / High chip
+(<30 / 30–70 / >70) and a disclaimer: approximate, text-only prediction, wrong on roughly 1 link in 6 in our
+tests (accuracy 0.81 fresh, 0.87 PhiUSIIL test). Known domains show "<5%", based on data: among known-domain links
+in our sets, 0.6% (fresh) and 4.5% (PhiUSIIL test) were phishing.

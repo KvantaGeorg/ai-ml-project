@@ -22,10 +22,11 @@ async function startCamera(){
   $('camera-status').textContent='Starting camera…';
   try{
     if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw new Error('secure');
-    const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}},audio:false});
+    const next=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:facing},width:{ideal:1920},height:{ideal:1080}},audio:false});
     if(ticket!==generation||!$('camera-dialog').open){next.getTracks().forEach(t=>t.stop());return;}
     stream=next;$('video').srcObject=stream;await $('video').play();
-    $('camera-status').textContent='Hold the code steady inside the frame';
+    stream.getVideoTracks()[0]?.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});
+    $('camera-status').textContent='Point at one code. Keep it inside the frame';
     tick(ticket);
   }catch(e){
     if(ticket!==generation)return;
@@ -34,17 +35,39 @@ async function startCamera(){
     $('camera-status').textContent=messages[e.name]||(e.message==='secure'?'Open the HTTPS phone link to use the camera. You can also choose a photo.':'Could not start the camera. Try taking or choosing a photo.');
   }
 }
-function tick(ticket){
+// Scanning. jsQR fails when several codes are in view (neighbours' finder patterns confuse it), and a whole
+// downscaled frame makes each code small. So decode the centre of the frame, cycling through crop sizes, and use
+// the browser's native BarcodeDetector first where it exists (Chrome on Android), picking the code nearest the centre.
+const detector=(()=>{try{return 'BarcodeDetector' in window?new BarcodeDetector({formats:['qr_code']}):null}catch{return null}})();
+const CROPS=[.5,.72,.36,1];let pass=0;
+function decodeRegion(src,w,h,frac,invert){
+  const side=Math.min(w,h)*frac,out=Math.min(640,Math.round(side));
+  canvas.width=canvas.height=out;ctx.drawImage(src,(w-side)/2,(h-side)/2,side,side,0,0,out,out);
+  const px=ctx.getImageData(0,0,out,out);return jsQR(px.data,out,out,{inversionAttempts:invert?'attemptBoth':'dontInvert'})?.data||null;
+}
+async function nativeDetect(src,w,h){
+  if(!detector)return null;
+  try{const r=await detector.detect(src);if(!r.length)return null;
+    const d=c=>{const b=c.boundingBox;return (b.x+b.width/2-w/2)**2+(b.y+b.height/2-h/2)**2;};
+    return r.sort((a,b)=>d(a)-d(b))[0].rawValue||null;}catch{return null}
+}
+async function decodeImage(src,w,h,thorough){
+  let data=await nativeDetect(src,w,h);if(data)return data;
+  if(!thorough){data=decodeRegion(src,w,h,CROPS[pass%CROPS.length],pass%8===7);pass++;return data;}
+  for(const f of CROPS){data=decodeRegion(src,w,h,f,true);if(data)return data;}
+  const scale=Math.min(1,1600/Math.max(w,h));canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+  ctx.drawImage(src,0,0,canvas.width,canvas.height);const px=ctx.getImageData(0,0,canvas.width,canvas.height);
+  return jsQR(px.data,px.width,px.height,{inversionAttempts:'attemptBoth'})?.data||null;
+}
+async function tick(ticket){
   if(ticket!==generation||!stream)return;
   const video=$('video');
   if(video.readyState>=2&&video.videoWidth){
-    const scale=Math.min(1,720/video.videoWidth);canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
-    ctx.drawImage(video,0,0,canvas.width,canvas.height);
-    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);
-    const code=jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
-    if(code?.data){closeCamera();check(code.data);return;}
+    const data=await decodeImage(video,video.videoWidth,video.videoHeight,false);
+    if(ticket!==generation)return;
+    if(data){navigator.vibrate?.(40);closeCamera();check(data);return;}
   }
-  timer=setTimeout(()=>tick(ticket),140);
+  timer=setTimeout(()=>tick(ticket),40);
 }
 async function check(url){
   const request=++requestNumber; status('Checking the address…');$('result').hidden=true;
@@ -53,13 +76,15 @@ async function check(url){
     $('result-url').textContent=data.url;$('result-domain').textContent=data.domain;
     const pct=p=>p>=.995?'>99%':p<.005?'<1%':Math.round(p*100)+'%';
     const r=data.redirect, shown=r&&!r.error?r:data;let flagged=shown.ensemble_score>=.5,msg,note='Calibrated ensemble of three models',head=pct(shown.ensemble_score);
-    if(r){flagged=!r.known;if(r.known)head='Known';msg=`This link passes through ${data.domain} and forwards to another address: ${r.error?r.url:r.host}. Trusted sites are often used as a disguise. Judge the destination, not ${data.domain}.`;
+    if(r){flagged=!r.known;if(r.known)head='<5%';msg=`This link passes through ${data.domain} and forwards to another address: ${r.error?r.url:r.host}. Trusted sites are often used as a disguise. Judge the destination, not ${data.domain}.`;
       note=r.error?'Destination could not be scored: '+r.error:`Score of the destination ${r.host}`;if(r.error)head='—';}
     else if(data.known){msg='Known popular domain (Tranco top 10,000).'+(data.known==='known_path'?' Pages on big platforms can still be user-uploaded or redirect elsewhere. Use Deep check if in doubt.':'');
-      head='Known';note=`Known-domain rule. The models alone would say ${pct(data.ensemble_score)}.`;flagged=false;}
+      head='<5%';note=`Known-domain rule: under 5% of known-domain links in our test data were phishing. The models alone would say ${pct(data.ensemble_score)}.`;flagged=false;}
     else msg=flagged?'Suspicious hostname pattern. Verify the destination independently.':'No strong hostname pattern detected. This does not mean the site is safe.';
     $('verdict').className='verdict'+(flagged?' flagged':'');$('verdict').textContent=msg;
     $('ensemble-score').textContent=head;$('ensemble-note').textContent=note;
+    {const known=r?r.known:data.known,v=known?.03:(r&&r.error?null:shown.ensemble_score),lvl=v==null?['','Unknown']:v<.3?['low','Low risk']:v<.7?['mid','Uncertain']:['high','High risk'];
+     $('risk-level').className='risk-chip '+lvl[0];$('risk-level').textContent=lvl[1];$('risk-bar').style.left=v==null?'50%':(Math.max(1,Math.min(99,v*100)))+'%';$('risk-bar').hidden=v==null;}
     $('cnn-score').textContent=shown.cnn_score!=null?shown.cnn_score.toFixed(2):'—';$('transformer-score').textContent=shown.transformer_score!=null?shown.transformer_score.toFixed(2):'—';$('baseline-score').textContent=shown.baseline_score!=null?shown.baseline_score.toFixed(2):'—';
     renderExplain(shown.explanation||data.explanation);lastURL=data.url;$('deep-list').replaceChildren();$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
     status('');$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});
@@ -73,11 +98,9 @@ async function readFile(file){
   try{
     bitmap=await createImageBitmap(file);
     if(bitmap.width*bitmap.height>20_000_000)throw new Error('Image exceeds 20 megapixels. Resize it first.');
-    const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
-    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
-    const pixels=ctx.getImageData(0,0,canvas.width,canvas.height);const code=jsQR(pixels.data,pixels.width,pixels.height,{inversionAttempts:'attemptBoth'});
-    if(!code?.data)throw new Error('No readable QR found. Include all four corners and avoid glare.');
-    await check(code.data);
+    const data=await decodeImage(bitmap,bitmap.width,bitmap.height,true);
+    if(!data)throw new Error('No readable QR found. Include all four corners and avoid glare.');
+    await check(data);
   }catch(e){status(e.message||'Could not read the image. Try a JPG or PNG.');}
   finally{bitmap?.close();$('image-input').value='';$('photo-input').value='';}
 }
