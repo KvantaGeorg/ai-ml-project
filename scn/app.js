@@ -129,7 +129,7 @@ $('phone-button').onclick=async()=>{
 };
 $('close-phone').onclick=()=>$('phone-dialog').close();
 $('copy-link').onclick=async()=>{try{await navigator.clipboard.writeText(phoneURL);$('phone-message').textContent='Link copied.';}catch{$('phone-message').textContent=phoneURL;}};
-async function evidence(){try{const r=await fetch('model/evidence.json');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4;
+async function evidence(){try{const r=await fetch('model/evidence.json?v=v4.1');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4;
  const body=$('mtable').querySelector('tbody');const f=x=>x.toFixed(3);
  const rows=[...['CNN','Transformer','Logistic regression'].map(n=>[n,v3.test.models[n],v4.holdout[n]]),['Ensemble v3 (calibrated on PhiUSIIL)',v4.phiusiil_test.v3,v4.holdout.v3],['Ensemble v4 (calibrated on fresh data) · used here',v4.phiusiil_test.v4,v4.holdout.v4]];
  for(const [n,t,h] of rows){const tr=document.createElement('tr');if(n.includes('used here'))tr.className='best';for(const x of [n,f(t.f1),f(h.f1),f(h.roc_auc),Math.round(h.false_positive_rate*100)+'%']){const td=document.createElement('td');td.textContent=x;tr.append(td);}body.append(tr);}

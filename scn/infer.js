@@ -7,6 +7,7 @@ const SCN = (() => {
     'glitch.me','repl.co','onrender.com','ngrok.io','ngrok-free.app','sharepoint.com','godaddysites.com','webflow.io'];
   const SECOND = new Set(['co','com','org','net','ac','gov','edu','or','ne','go','gob','mil','nic']);
   const enc = new TextEncoder();
+  const V = 'v4.1'; // bump on every model/data change: model files are cached for an hour
   let models = null;
 
   function registrable(host) {
@@ -127,7 +128,7 @@ const SCN = (() => {
   }
 
   async function load() {
-    if (!models) models = Promise.all(['cnn', 'baseline', 'transformer', 'ensemble'].map(n => fetch(`model/${n}.json`).then(r => { if (!r.ok) throw new Error('Model failed to load.'); return r.json(); })))
+    if (!models) models = Promise.all(['cnn', 'baseline', 'transformer', 'ensemble'].map(n => fetch(`model/${n}.json?v=${V}`).then(r => { if (!r.ok) throw new Error('Model failed to load.'); return r.json(); })))
       .then(([cnn, base, tf, ens]) => ({ cnn, base, tf, ens }));
     return models;
   }
@@ -136,7 +137,7 @@ const SCN = (() => {
   // hostname models flag bare brand domains (google.com) because brand names fill phishing hostnames.
   let allow = null;
   function loadAllow() {
-    if (!allow) allow = fetch('model/allowlist.json').then(r => r.ok ? r.json() : { domains: [] })
+    if (!allow) allow = fetch('model/allowlist.json?v=' + V).then(r => r.ok ? r.json() : { domains: [] })
       .then(j => new Set(j.domains)).catch(() => new Set());
     return allow;
   }
@@ -157,7 +158,7 @@ const SCN = (() => {
   // They explain the address; they do not change the model score.
   let sigData = null;
   function loadSignals() {
-    if (!sigData) sigData = fetch('model/signals.json').then(r => r.ok ? r.json() : null).catch(() => null);
+    if (!sigData) sigData = fetch('model/signals.json?v=' + V).then(r => r.ok ? r.json() : null).catch(() => null);
     return sigData;
   }
   const HOMO = [['rn', 'm'], ['vv', 'w'], ['0', 'o'], ['1', 'l'], ['3', 'e'], ['5', 's'], ['4', 'a'], ['7', 't'], ['8', 'b'], ['9', 'g']];
