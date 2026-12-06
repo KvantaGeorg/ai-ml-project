@@ -1,0 +1,23 @@
+{
+  "test_rows": 34649,
+  "threshold": 0.5,
+  "models": {
+    "CNN": {
+      "accuracy": 0.8896360645328869,
+      "precision": 0.9744005768884082,
+      "recall": 0.7533101045296168,
+      "f1": 0.8497091652255935,
+      "false_positive_rate": 0.013990836987043696,
+      "roc_auc": 0.9281265790714532
+    },
+    "Logistic regression": {
+      "accuracy": 0.8821899621922711,
+      "precision": 0.9496409178490103,
+      "recall": 0.755609756097561,
+      "f1": 0.8415864638311084,
+      "false_positive_rate": 0.02832651854771171,
+      "roc_auc": 0.9306397304547881
+    }
+  },
+  "caveat": "Historical single-source dataset, not externally validated. Domain-disjoint split."
+}

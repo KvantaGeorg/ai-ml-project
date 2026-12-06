@@ -1,0 +1,1 @@
+{"initial_baseline_validation_f1":0.9961165624166247,"initial_cnn_epoch1_validation_f1":0.9978992218244223,"audit":"Every legitimate training URL had https and leading www. Initial model falsely flagged example.com. Initial run discarded; both models now strip scheme and leading www before feature extraction. This mitigates two source shortcuts, not all dataset bias."}

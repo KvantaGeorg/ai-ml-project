@@ -1,0 +1,5 @@
+{
+  "training_hostnames_with_conflicting_url_labels": 41,
+  "total_training_hostnames": 151004,
+  "meaning": "URL labels are inherited by hostnames. A host may serve both legitimate and phishing URLs; this is an irreducible limitation of hostname-only input."
+}

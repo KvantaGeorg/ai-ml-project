@@ -1,0 +1,6 @@
+url,cnn_score,prediction,label,reason_hypothesis
+https://www.doc88.com,0.8464113,1,0,False alarm: a legitimate address may share lexical patterns with phishing training examples. Hypothesis; not a verified cause.
+https://www.j-gega.com,0.6970438,1,0,False alarm: a legitimate address may share lexical patterns with phishing training examples. Hypothesis; not a verified cause.
+https://www.us.jll.com,0.60975385,1,0,False alarm: a legitimate address may share lexical patterns with phishing training examples. Hypothesis; not a verified cause.
+http://www.komaru.today,0.2309712,0,1,Missed phishing: the address may lack distinctive lexical signals; URL-only input cannot show page content or redirects. Hypothesis; not a verified cause.
+http://www.aresync.com,0.13496658,0,1,Missed phishing: the address may lack distinctive lexical signals; URL-only input cannot show page content or redirects. Hypothesis; not a verified cause.

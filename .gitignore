@@ -10,3 +10,14 @@ data/*
 *.pth
 *.ckpt
 .env
+
+# LinkLens: keep trained, compact deliverables, exclude secrets and raw data
+!model/cnn.pt
+.streamlit/secrets.toml
+.pytest_cache/
+reports/test_predictions.csv
+.public-url
+.local-tools/
+*.log
+.claude/
+reports/consultation_status.txt

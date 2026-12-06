@@ -1,0 +1,20 @@
+[
+  {
+    "epoch": 1,
+    "train_loss": 0.33068715769625884,
+    "validation_f1": 0.8616471686164717,
+    "elapsed_seconds": 100.70572805404663
+  },
+  {
+    "epoch": 2,
+    "train_loss": 0.2797615687111465,
+    "validation_f1": 0.8734520503185754,
+    "elapsed_seconds": 203.6484339237213
+  },
+  {
+    "epoch": 3,
+    "train_loss": 0.2703409546647077,
+    "validation_f1": 0.870116156282999,
+    "elapsed_seconds": 608.5550320148468
+  }
+]

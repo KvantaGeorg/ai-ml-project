@@ -1,0 +1,13 @@
+{
+  "http://": {
+    "rows": 7758,
+    "phishing_fraction": 1.0,
+    "cnn_accuracy": 0.5690899716421758
+  },
+  "https://": {
+    "rows": 26891,
+    "phishing_fraction": 0.2451377784388829,
+    "cnn_accuracy": 0.9226507009780224
+  },
+  "warning": "Check source shortcuts; scheme-stratified results do not prove external generalization."
+}

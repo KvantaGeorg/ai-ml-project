@@ -1,0 +1,9 @@
+url,host,domain,is_ip,too_long,cnn_score,baseline_score
+https://example.com,example.com,example.com,False,False,0.18575990200042725,0.1202952196432303
+https://www.example.com/,www.example.com,example.com,False,False,0.18575990200042725,0.1202952196432303
+http://example.com,example.com,example.com,False,False,0.18575990200042725,0.1202952196432303
+https://example.com/login,example.com,example.com,False,False,0.18575990200042725,0.1202952196432303
+https://example.com/account/verify,example.com,example.com,False,False,0.18575990200042725,0.1202952196432303
+https://www.wikipedia.org,www.wikipedia.org,wikipedia.org,False,False,0.051456913352012634,0.09052574162281034
+https://en.wikipedia.org/wiki/Machine_learning,en.wikipedia.org,wikipedia.org,False,False,0.6374292373657227,0.21670811783381325
+https://docs.python.org/3/library/urllib.parse.html,docs.python.org,python.org,False,False,0.8255060911178589,0.22442139242122253

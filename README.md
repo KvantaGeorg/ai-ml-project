@@ -1,57 +1,34 @@
-# TextLens — AI Text Recognition
+# LinkLens
 
-Website template for an AI/ML project on **text recognition (OCR)**: detecting and reading
-printed and handwritten text in images.
+Scan a QR code before opening its link. A student ML project with a trained CNN and a logistic regression baseline.
 
-## Website
+## Run
 
-Static site, no build step. Open `index.html` in a browser, or serve it locally:
-
-```bash
-python3 -m http.server 8000
-# then open http://localhost:8000
-```
-
-Sections: hero · about · ML pipeline · live demo · dataset · results · team.
-
-The **live demo** runs [Tesseract.js](https://github.com/naptha/tesseract.js) in the browser as a
-baseline. To plug in your own model, replace `recognize()` in `assets/js/main.js` with a call to
-your inference API (an example is in the comments).
-
-## Project structure
-
-```
-.
-├── index.html          # website
-├── assets/
-│   ├── css/style.css
-│   └── js/main.js      # nav + OCR demo
-├── model/              # training / inference code (TODO)
-├── notebooks/          # experiments (TODO)
-└── data/               # datasets (git-ignored)
-```
-
-## Working on it
-
-The site runs on localhost only for now (not deployed).
+Python 3.12 recommended.
 
 ```bash
-git clone https://github.com/KvantaGeorg/ai-ml-project.git
-cd ai-ml-project
-python3 -m http.server 8000   # open http://localhost:8000
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python -m uvicorn server:app --host 127.0.0.1 --port 8502 --no-access-log
 ```
 
-Edit, then push:
+Open http://localhost:8502. On this Mac you can also double-click `run.command`.
 
-```bash
-git pull
-git add -A
-git commit -m "Describe your change"
-git push
-```
+## Phone camera
 
-## Team
+Open the app over HTTPS on your phone, tap **Scan QR code**, and allow camera access. The rear camera is preferred. QR decoding runs on the device; only the decoded URL is sent to the model. Photo upload and camera switching are available as fallbacks.
 
-- [@KvantaGeorg](https://github.com/KvantaGeorg)
-- [@Bohdan-Shablii](https://github.com/Bohdan-Shablii)
-- [@Maksym7M](https://github.com/Maksym7M)
+For a temporary demo, run `cloudflared tunnel --url http://localhost:8502`. Set `LINKLENS_PUBLIC_URL` before starting the server, or put the generated HTTPS URL in `.public-url` (git-ignored). **Open on phone** displays its QR code. The temporary link works only while the host and tunnel are running; this is not permanent hosting.
+
+## Models and evidence
+
+Models classify hostnames, not page content. Scores are not safety probabilities. Historical-dataset bias and ordinary-subdomain false alarms remain. [Training, evaluation and limitations](docs/training.md).
+
+The original Streamlit research interface remains available with `streamlit run app.py`.
+
+## Design and dependencies
+
+Visual reference: the team's QNTM business site. QR decoder: jsQR (Apache-2.0); font: Geist (SIL OFL). Licenses are bundled under `web/vendor` and `web/fonts`.
+
+[Dataset: PhiUSIIL, UCI, CC BY 4.0](https://archive.ics.uci.edu/dataset/967/phiusil+phishing+url+dataset).

@@ -1,0 +1,31 @@
+{
+  "source": "https://archive.ics.uci.edu/static/public/967/phiusiil+phishing+url+dataset.zip",
+  "license": "CC BY 4.0",
+  "source_sha256": "0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a",
+  "original_rows": 235795,
+  "invalid_rows": 10,
+  "over_256_bytes": 725,
+  "conflicting_urls": 0,
+  "unique_accepted_urls": 234623,
+  "label_mapping": "1=phishing, 0=legitimate (inverted from UCI)",
+  "seed": 42,
+  "split": "GroupShuffleSplit by registrable domain including private suffixes",
+  "domain_overlap": 0,
+  "splits": {
+    "train": {
+      "rows": 162832,
+      "domains": 138310,
+      "phishing_fraction": 0.4206237103272084
+    },
+    "val": {
+      "rows": 37142,
+      "domains": 29638,
+      "phishing_fraction": 0.45587205858596735
+    },
+    "test": {
+      "rows": 34649,
+      "domains": 29638,
+      "phishing_fraction": 0.4141533666195273
+    }
+  }
+}

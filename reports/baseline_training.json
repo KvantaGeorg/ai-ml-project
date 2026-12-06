@@ -1,0 +1,12 @@
+{
+  "validation_f1": 0.822380106571936,
+  "seconds": 2.1370720863342285,
+  "training_rows": 60000,
+  "preprocessing": "hostname and port only; no leading www",
+  "threshold": 0.5,
+  "max_features": 60000,
+  "ngram_range": [
+    3,
+    5
+  ]
+}

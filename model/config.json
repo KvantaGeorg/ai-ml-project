@@ -1,0 +1,14 @@
+{
+  "architecture": "byte-CNN: Embedding(257,24), Conv(48,k5), MaxPool, Conv(64,k5), GlobalMaxPool, Dense(32), Dropout(.2), Dense(1)",
+  "max_bytes": 256,
+  "threshold": 0.5,
+  "seed": 42,
+  "parameters": 29513,
+  "epochs_completed": 3,
+  "best_validation_f1": 0.8136086841408525,
+  "training_device": "cpu",
+  "label_1": "phishing",
+  "preprocessing": "hostname and port only; strip leading www; no path/query/scheme",
+  "training_rows": 60000,
+  "threshold_policy": "fixed 0.5 for both models; no test tuning"
+}

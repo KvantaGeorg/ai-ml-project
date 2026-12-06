@@ -1,0 +1,6 @@
+url,cnn_score,prediction,label,reason_hypothesis
+https://www.dixxon.com,0.5158234,1,0,Short brand-like name with repeated x; score is close to 0.5. Hypothesis: learned spelling patterns triggered a borderline false alarm.
+https://www.raw-health-coach.com,0.5134937,1,0,Two hyphens in a legitimate name; score is close to 0.5. Hypothesis: the model overweights the segmented hostname pattern.
+https://www.doc88.com,0.6518755,1,0,Letters mixed with digits in a legitimate hostname. Hypothesis: digit-related patterns learned from phishing examples caused the false alarm.
+http://www.aresync.com,0.15506831,0,1,Short .com hostname with no visible attack context. Hypothesis: hostname-only input lacks evidence needed to distinguish this labelled phishing example.
+http://www.wifizone.org,0.07380045,0,1,Readable .org hostname. Hypothesis: ordinary word-like structure resembles legitimate hosts; neither .org nor readability proves safety.
