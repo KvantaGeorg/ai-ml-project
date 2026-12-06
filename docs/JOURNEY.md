@@ -146,3 +146,36 @@ Risk display: the headline is now "Estimated phishing risk" with a 0–100 gauge
 (<30 / 30–70 / >70) and a disclaimer: approximate, text-only prediction, wrong on roughly 1 link in 6 in our
 tests (accuracy 0.81 fresh, 0.87 PhiUSIIL test). Known domains show "<5%", based on data: among known-domain links
 in our sets, 0.6% (fresh) and 4.5% (PhiUSIIL test) were phishing.
+
+### v4: honest calibration and the "Why" panel (7 Dec, night before the defence)
+Feedback from using it: the output felt flat (">99%", "<5%", "Known"). Measured on the fresh set: the extremes were
+reliable (>95% → 96% really phishing), but the middle was not: "70%" was really ~30%, "89%" ~55%. The v3
+calibration was learned on PhiUSIIL, and on 2026 data the ensemble was over-confident.
+
+**Recalibration** (`scripts/recalibrate_v4.py`): the fresh set is split 50/50 by registrable domain. Three options
+were compared by 5-fold grouped CV inside the calib half: v3 as is (log loss 0.431), Platt on v3 (0.352), and
+re-stacking the three model logits (0.332, chosen). The model was then evaluated once on the holdout half:
+
+| | F1 | AUC | False alarms | ECE |
+|---|---|---|---|---|
+| v3, fresh holdout | 0.824 | 0.911 | 24.0% | 0.111 |
+| **v4, fresh holdout** | **0.861** | **0.914** | **6.4%** | **0.016** |
+| v3, PhiUSIIL test | 0.822 | 0.915 | | 0.015 |
+| v4, PhiUSIIL test | 0.771 | 0.903 | | 0.074 |
+
+New weights: Transformer 0.48, CNN 0.23, LR 0.14 (v3 leaned on LR at 0.79). On the fresh data the neural models
+generalise better than n-grams. Trade-off, stated openly: v4 fits 2026 links and is worse on the old dataset.
+Caveat: the fresh set is 50/50, so in real traffic, with less phishing, true probabilities would be lower.
+The base models were not retrained.
+
+**"Why" panel** (`scripts/build_signals.py` → `scn/model/signals.json`, logic in `scn/infer.js`): plain-language
+signals, each with numbers from the PhiUSIIL train split (163k hosts). For example: .xyz 99% phishing (n=1,070),
+.edu 0.4%, 2+ hyphens in 13% of phishing vs 0.7% of legit hosts, words like login/secure/verify.
+**Lookalike detection** against 80 most-imitated brands: homoglyphs (paypa1, rnicrosoft, amaz0n, g00gle),
+one-character typos (OSA distance), brand name inside someone else's domain (swedbank-lt.com, revolut-help.com),
+and a softer warning for a brand with another ending (paypal.de). Official and known domains are skipped
+(microsoftonline.com, apple.com).
+The panel does not change the number. When the models are unsure but a lookalike is found, the verdict says so
+and the chip shows "Imitates a brand". Example: rnicrosoft.com gets 17% from the models, and the panel catches it.
+This is the main demo point: ML and rules complement each other.
+The test sheet got a 4th row of lookalikes with mid scores.

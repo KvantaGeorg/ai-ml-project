@@ -80,12 +80,17 @@ async function check(url){
       note=r.error?'Destination could not be scored: '+r.error:`Score of the destination ${r.host}`;if(r.error)head='—';}
     else if(data.known){msg='Known popular domain (Tranco top 10,000).'+(data.known==='known_path'?' Pages on big platforms can still be user-uploaded or redirect elsewhere. Use Deep check if in doubt.':'');
       head='<5%';note=`Known-domain rule: under 5% of known-domain links in our test data were phishing. The models alone would say ${pct(data.ensemble_score)}.`;flagged=false;}
+    else if(!flagged&&(shown.signals||[]).some(x=>x.level==='bad'))msg='The models are not sure, but the address imitates a known brand. Treat it as suspicious.';
     else msg=flagged?'Suspicious hostname pattern. Verify the destination independently.':'No strong hostname pattern detected. This does not mean the site is safe.';
+    if(!r&&!data.known&&(shown.signals||[]).some(x=>x.level==='bad'))flagged=true;
     $('verdict').className='verdict'+(flagged?' flagged':'');$('verdict').textContent=msg;
     $('ensemble-score').textContent=head;$('ensemble-note').textContent=note;
-    {const known=r?r.known:data.known,v=known?.03:(r&&r.error?null:shown.ensemble_score),lvl=v==null?['','Unknown']:v<.3?['low','Low risk']:v<.7?['mid','Uncertain']:['high','High risk'];
+    {const known=r?r.known:data.known,v=known?.03:(r&&r.error?null:shown.ensemble_score),lvl=v==null?['','Unknown']:v>=.7?['high','High risk']:(!known&&(shown.signals||[]).some(x=>x.level==='bad'))?['high','Imitates a brand']:v<.3?['low','Low risk']:['mid','Uncertain'];
      $('risk-level').className='risk-chip '+lvl[0];$('risk-level').textContent=lvl[1];$('risk-bar').style.left=v==null?'50%':(Math.max(1,Math.min(99,v*100)))+'%';$('risk-bar').hidden=v==null;}
     $('cnn-score').textContent=shown.cnn_score!=null?shown.cnn_score.toFixed(2):'—';$('transformer-score').textContent=shown.transformer_score!=null?shown.transformer_score.toFixed(2):'—';$('baseline-score').textContent=shown.baseline_score!=null?shown.baseline_score.toFixed(2):'—';
+    {const ul=$('why-list');ul.replaceChildren();const sig=shown.signals||[];$('why-list').parentElement.hidden=!sig.length;
+     for(const x of sig){const li=document.createElement('li');li.className=x.level;const b=document.createElement('b');b.textContent=x.level==='good'?'✓':x.level==='bad'?'✕':'!';
+      const d=document.createElement('div');const h=document.createElement('strong');h.textContent=x.title;const p=document.createElement('p');p.textContent=x.detail;d.append(h,p);li.append(b,d);ul.append(li);}}
     renderExplain(shown.explanation||data.explanation);lastURL=data.url;$('deep-list').replaceChildren();$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
     status('');$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){if(request===requestNumber)status(e.message||'Could not check this link.');}
@@ -124,9 +129,11 @@ $('phone-button').onclick=async()=>{
 };
 $('close-phone').onclick=()=>$('phone-dialog').close();
 $('copy-link').onclick=async()=>{try{await navigator.clipboard.writeText(phoneURL);$('phone-message').textContent='Link copied.';}catch{$('phone-message').textContent=phoneURL;}};
-async function evidence(){try{const r=await fetch('model/evidence.json');if(!r.ok)return;const d=await r.json();const v=d.v3.sets;
- const body=$('mtable').querySelector('tbody');for(const n of Object.keys(v.test.models)){const tr=document.createElement('tr');for(const x of [n,v.test.models[n].f1.toFixed(3),v.fresh.models[n].f1.toFixed(3),v.fresh.models[n].roc_auc.toFixed(3)]){const td=document.createElement('td');td.textContent=x;tr.append(td);}body.append(tr);}
- $('sample-count').textContent=v.test.rows.toLocaleString()+' old test URLs · '+v.fresh.rows.toLocaleString()+' fresh URLs from PhishTank, OpenPhish and Tranco · no domain overlap with training';
+async function evidence(){try{const r=await fetch('model/evidence.json');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4;
+ const body=$('mtable').querySelector('tbody');const f=x=>x.toFixed(3);
+ const rows=[...['CNN','Transformer','Logistic regression'].map(n=>[n,v3.test.models[n],v4.holdout[n]]),['Ensemble v3 (calibrated on PhiUSIIL)',v4.phiusiil_test.v3,v4.holdout.v3],['Ensemble v4 (calibrated on fresh data) · used here',v4.phiusiil_test.v4,v4.holdout.v4]];
+ for(const [n,t,h] of rows){const tr=document.createElement('tr');if(n.includes('used here'))tr.className='best';for(const x of [n,f(t.f1),f(h.f1),f(h.roc_auc),Math.round(h.false_positive_rate*100)+'%']){const td=document.createElement('td');td.textContent=x;tr.append(td);}body.append(tr);}
+ $('sample-count').textContent=v3.test.rows.toLocaleString()+' old test URLs · fresh: '+v4.split.holdout_rows.toLocaleString()+' held-out URLs from PhishTank, OpenPhish and Tranco (the other '+v4.split.calib_rows.toLocaleString()+' were used only to calibrate v4) · no domain overlap with training';
  for(const row of d.failures){const item=document.createElement('div');item.className='failure';const code=document.createElement('code');code.textContent=row.url;const p=document.createElement('p');p.textContent=(Number(row.prediction)?'Flagged a legitimate link. ':'Missed a phishing-labelled link. ')+row.reason_hypothesis;item.append(code,p);$('failure-list').append(item);}
 }catch{}}
 evidence();

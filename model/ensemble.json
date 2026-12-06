@@ -1,14 +1,15 @@
 {
+  "version": "v4",
   "features": [
     "CNN",
     "Transformer",
     "Logistic regression"
   ],
   "coef": [
-    0.22675404829384696,
-    0.37900347854535,
-    0.7923305750909194
+    0.22709507734960152,
+    0.4756493411987425,
+    0.14019703150262722
   ],
-  "intercept": 0.39585317186081925,
-  "fitted_on": "validation split logits (CNN raw logit, transformer raw logit, LR decision function)"
+  "intercept": -0.7528472269251674,
+  "fitted_on": "restack on the calib half of the fresh set (split by domain, seed 0)"
 }

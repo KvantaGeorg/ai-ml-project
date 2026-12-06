@@ -192,6 +192,192 @@
    }
   }
  },
+ "v4": {
+  "version": "v4",
+  "chosen": "restack",
+  "cv_log_loss_on_calib_half": {
+   "v3": 0.4313,
+   "platt": 0.3519,
+   "restack": 0.3323
+  },
+  "split": {
+   "calib_rows": 10673,
+   "holdout_rows": 10683,
+   "by": "registrable domain",
+   "seed": 0
+  },
+  "weights": {
+   "CNN": 0.227,
+   "Transformer": 0.476,
+   "Logistic regression": 0.14
+  },
+  "intercept": -0.753,
+  "holdout": {
+   "v3": {
+    "f1": 0.8241972680503814,
+    "precision": 0.7837381916329285,
+    "recall": 0.8690609801720913,
+    "accuracy": 0.8144715903772348,
+    "false_positive_rate": 0.24020985572418962,
+    "roc_auc": 0.9112462034203338,
+    "brier": 0.13339285020879788,
+    "ece": 0.11082040015350958
+   },
+   "v4": {
+    "f1": 0.8607493488278902,
+    "precision": 0.9266609145815358,
+    "recall": 0.8035914702581369,
+    "accuracy": 0.8698867359355986,
+    "false_positive_rate": 0.06370620198613454,
+    "roc_auc": 0.9141564150516329,
+    "brier": 0.09993227655771297,
+    "ece": 0.01635038634270023
+   },
+   "CNN": {
+    "f1": 0.8415423585702223,
+    "precision": 0.8441558441558441,
+    "recall": 0.8389450056116723,
+    "accuracy": 0.8418983431620332,
+    "false_positive_rate": 0.1551433389544688,
+    "roc_auc": 0.9057523653946946,
+    "brier": 0.11858304430274674,
+    "ece": 0.06751445578028359
+   },
+   "Transformer": {
+    "f1": 0.8492863939105614,
+    "precision": 0.8642525174283501,
+    "recall": 0.8348297792742237,
+    "accuracy": 0.8517270429654591,
+    "false_positive_rate": 0.13134719880082443,
+    "roc_auc": 0.9090535470107848,
+    "brier": 0.11397313662147121,
+    "ece": 0.0751253379875556
+   },
+   "Logistic regression": {
+    "f1": 0.7924835125124221,
+    "precision": 0.7663812685654378,
+    "recall": 0.8204264870931538,
+    "accuracy": 0.7849854909669568,
+    "false_positive_rate": 0.25051527075135843,
+    "roc_auc": 0.8676630215155812,
+    "brier": 0.15073620406761462,
+    "ece": 0.06732463568894655
+   }
+  },
+  "holdout_reliability": {
+   "v3": [
+    {
+     "band": "0.00-0.05",
+     "share": 0.038,
+     "predicted": 0.027,
+     "actual": 0.078
+    },
+    {
+     "band": "0.05-0.20",
+     "share": 0.183,
+     "predicted": 0.129,
+     "actual": 0.129
+    },
+    {
+     "band": "0.20-0.40",
+     "share": 0.174,
+     "predicted": 0.288,
+     "actual": 0.162
+    },
+    {
+     "band": "0.40-0.60",
+     "share": 0.089,
+     "predicted": 0.492,
+     "actual": 0.223
+    },
+    {
+     "band": "0.60-0.80",
+     "share": 0.063,
+     "predicted": 0.697,
+     "actual": 0.294
+    },
+    {
+     "band": "0.80-0.95",
+     "share": 0.068,
+     "predicted": 0.889,
+     "actual": 0.554
+    },
+    {
+     "band": "0.95-1.00",
+     "share": 0.385,
+     "predicted": 0.993,
+     "actual": 0.961
+    }
+   ],
+   "v4": [
+    {
+     "band": "0.00-0.05",
+     "share": 0.03,
+     "predicted": 0.037,
+     "actual": 0.081
+    },
+    {
+     "band": "0.05-0.20",
+     "share": 0.376,
+     "predicted": 0.131,
+     "actual": 0.14
+    },
+    {
+     "band": "0.20-0.40",
+     "share": 0.134,
+     "predicted": 0.27,
+     "actual": 0.246
+    },
+    {
+     "band": "0.40-0.60",
+     "share": 0.044,
+     "predicted": 0.484,
+     "actual": 0.422
+    },
+    {
+     "band": "0.60-0.80",
+     "share": 0.035,
+     "predicted": 0.704,
+     "actual": 0.654
+    },
+    {
+     "band": "0.80-0.95",
+     "share": 0.083,
+     "predicted": 0.899,
+     "actual": 0.906
+    },
+    {
+     "band": "0.95-1.00",
+     "share": 0.299,
+     "predicted": 0.98,
+     "actual": 0.991
+    }
+   ]
+  },
+  "phiusiil_test": {
+   "v3": {
+    "f1": 0.8221930299049532,
+    "precision": 0.9226500173430454,
+    "recall": 0.7414634146341463,
+    "accuracy": 0.8671823140638979,
+    "false_positive_rate": 0.04394305138184147,
+    "roc_auc": 0.9152126012283608,
+    "brier": 0.09997771063235056,
+    "ece": 0.014827358508631903
+   },
+   "v4": {
+    "f1": 0.7708192281651998,
+    "precision": 0.9812540400775694,
+    "recall": 0.6347038327526132,
+    "accuracy": 0.8436895725706369,
+    "false_positive_rate": 0.008571850830090152,
+    "roc_auc": 0.9033182887950575,
+    "brier": 0.1201417693214683,
+    "ece": 0.07397469016671111
+   }
+  },
+  "note": "fresh set is 50/50; real-world phishing share is lower, so real probabilities would be lower too"
+ },
  "failures": [
   {
    "url": "https://www.dixxon.com",

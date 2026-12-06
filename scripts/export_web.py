@@ -53,6 +53,7 @@ def main():
     shutil.copy(ROOT / 'model/ensemble.json', OUT / 'model/ensemble.json')
     evidence = {'metrics': json.loads((ROOT / 'reports/metrics.json').read_text()),
                 'v3': json.loads((ROOT / 'reports/metrics_v3.json').read_text()),
+                'v4': json.loads((ROOT / 'reports/metrics_v4.json').read_text()),
                 'failures': list(csv.DictReader((ROOT / 'reports/five_failures.csv').open()))}
     (OUT / 'model/evidence.json').write_text(json.dumps(evidence, indent=1))
     for sub in ('vendor', 'fonts'):

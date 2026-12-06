@@ -153,10 +153,84 @@ const SCN = (() => {
     return pick(tail.slice(1));
   }
 
+  // ---- "Why" panel: human-readable signals with numbers from the training data (scn/model/signals.json).
+  // They explain the address; they do not change the model score.
+  let sigData = null;
+  function loadSignals() {
+    if (!sigData) sigData = fetch('model/signals.json').then(r => r.ok ? r.json() : null).catch(() => null);
+    return sigData;
+  }
+  const HOMO = [['rn', 'm'], ['vv', 'w'], ['0', 'o'], ['1', 'l'], ['3', 'e'], ['5', 's'], ['4', 'a'], ['7', 't'], ['8', 'b'], ['9', 'g']];
+  const unHomo = t => HOMO.reduce((s, [a, b]) => s.split(a).join(b), t);
+  function osa(a, b) { // optimal string alignment distance (Levenshtein + adjacent swaps)
+    if (Math.abs(a.length - b.length) > 1) return 9;
+    const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array(b.length).fill(0)]);
+    for (let j = 1; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  const fmt = x => x < .001 ? '<0.1%' : (x * 100).toFixed(x < .1 ? 1 : 0) + '%';
+  const ratio = r => r.legit < 1e-4 ? 'seen only in phishing hosts' : `${Math.min(99, Math.round(r.phish / r.legit))}× more common in phishing`;
+
+  function lookalike(info, host, known, S) {
+    const tokens = host.split('.').slice(0, -1).join('.').split(/[.-]/).filter(t => t.length >= 3);
+    const sld = info.domain.split('.')[0];
+    for (const [b, official] of Object.entries(S.brands)) {
+      if (info.domain === official || (known.has(info.domain) && sld.includes(b))) continue;
+      for (const t of tokens) {
+        if (t === b && sld === b)
+          return { level: 'warn', title: `Brand name with a different ending: ${info.domain}`,
+            detail: `The main site is ${official}. Companies often own country versions too, but attackers also register them. Check before you log in.` };
+        if (t === b || (b.length >= 5 && t.includes(b)))
+          return { level: 'bad', title: `Uses the brand name “${b}” in someone else’s domain`,
+            detail: `The real site is ${official}. This address belongs to ${info.domain}. Brand names in unrelated domains are a classic phishing trick.` };
+        if (b.length >= 4 && t !== b && unHomo(t) === b)
+          return { level: 'bad', title: `Looks like ${official}: “${t}” imitates “${b}”`,
+            detail: 'Characters are swapped for lookalikes (for example 1 for l, 0 for o, rn for m). People read it as the brand, the browser does not.' };
+        if (b.length >= 6 && t.length >= 5 && osa(t, b) === 1)
+          return { level: 'bad', title: `One character away from ${official}: “${t}”`,
+            detail: 'A one-letter typo of a well-known brand. Typosquatting domains are registered to catch people who misread or mistype.' };
+      }
+    }
+    return null;
+  }
+
+  function signals(info, text, known, isKnown, S, score) {
+    if (!S) return [];
+    const out = [], host = text.replace(/:\d+$/, ''), F = S.features;
+    if (info.is_ip) out.push({ level: 'bad', title: 'The address is a raw IP number', detail: 'Real services almost always use a domain name.' });
+    const look = info.is_ip ? null : lookalike(info, host, known, S);
+    if (look) out.push(look);
+    if (isKnown) out.push({ level: 'good', title: 'Known popular domain', detail: `${info.domain} is in the Tranco top 10,000 most visited domains.` });
+    else if (!info.is_ip && known.has(info.domain) && host !== info.domain) out.push({ level: 'good', title: `Part of ${info.domain}, a known popular domain`, detail: 'Subdomains are run by the domain owner. Some big platforms still let users publish their own pages under them.' });
+    const tld = host.split('.').pop(), T = S.tlds[tld];
+    if (T && T.phishing_share >= .75) out.push({ level: 'warn', title: `Top-level domain .${tld}`, detail: `${fmt(T.phishing_share)} of .${tld} hosts in our training data were phishing (${T.n.toLocaleString('en')} hosts). Cheap domains are popular with attackers.` });
+    else if (T && T.phishing_share <= .2) out.push({ level: 'good', title: `Top-level domain .${tld}`, detail: `Only ${fmt(T.phishing_share)} of .${tld} hosts in our training data were phishing (${T.n.toLocaleString('en')} hosts).` });
+    const own = Object.entries(S.brands).find(([b, o]) => info.domain === o || (known.has(info.domain) && info.domain.split('.')[0].includes(b)));
+    const words = Object.keys(S.words).filter(w => host.includes(w) && !(own && own[0].includes(w)) && !(known.has(info.domain) && info.domain.includes(w)));
+    if (words.length) { const w = words.sort((a, b) => S.words[b].phish / Math.max(S.words[b].legit, 1e-4) - S.words[a].phish / Math.max(S.words[a].legit, 1e-4))[0];
+      out.push({ level: 'warn', title: `Phishing vocabulary: ${words.join(', ')}`, detail: `“${w}” is ${ratio(S.words[w])} in our training data. Words like these push you to act fast.` }); }
+    const plat = S.platforms.find(p => host === p || host.endsWith('.' + p));
+    if (plat && host !== plat) out.push({ level: 'warn', title: `Hosted on a free platform (${plat})`, detail: `Anyone can create a site there in minutes. ${fmt(F.platform.phish)} of phishing hosts vs ${fmt(F.platform.legit)} of legitimate hosts in our training data.` });
+    if (host.includes('xn--')) out.push({ level: 'bad', title: 'Internationalised (punycode) name', detail: 'Can hide letters from other alphabets that look identical to Latin ones.' });
+    const hy = (host.match(/-/g) || []).length;
+    if (hy >= 2) out.push({ level: 'warn', title: `${hy} hyphens in the name`, detail: `${fmt(F.hyphens2.phish)} of phishing vs ${fmt(F.hyphens2.legit)} of legitimate hosts have 2 or more.` });
+    if (/\d/.test(info.domain.split('.')[0]) && !look) out.push({ level: 'warn', title: 'Digits in the domain name', detail: `${fmt(F.digits_in_name.phish)} of phishing vs ${fmt(F.digits_in_name.legit)} of legitimate domains.` });
+    if (host.length > 30) out.push({ level: 'warn', title: `Long hostname (${host.length} characters)`, detail: `${fmt(F.long_host.phish)} of phishing vs ${fmt(F.long_host.legit)} of legitimate hosts are longer than 30.` });
+    const depth = info.is_ip ? 0 : host.split('.').length - info.domain.split('.').length;
+    if (depth >= 2) out.push({ level: 'warn', title: `${depth} levels of subdomains`, detail: 'Deep subdomains can push the real domain out of view on a phone screen.' });
+    if (!out.length && score < .5 && host.length <= 20) out.push({ level: 'good', title: 'Short, plain name', detail: 'No lookalikes, risky words, hyphens or digits.' });
+    const order = { bad: 0, warn: 1, good: 2 };
+    return out.sort((a, b) => order[a.level] - order[b.level]).slice(0, 6);
+  }
+
   async function predict(raw, depth = 0) {
     const info = parse(raw);
     if (info.too_long) throw new Error('This URL exceeds the 256-byte model limit. No prediction was made.');
-    const [m, known] = await Promise.all([load(), loadAllow()]);
+    const [m, known, S] = await Promise.all([load(), loadAllow(), loadSignals()]);
     const text = modelText(info.netloc), s = scoreText(text, m);
     const target = depth === 0 ? embeddedTarget(info.url) : null;
     let redirect = null;
@@ -166,6 +240,7 @@ const SCN = (() => {
     return { url: info.url, host: info.host, domain: info.domain, is_ip: info.is_ip, too_long: false, model_text: text,
       cnn_score: s.cnn, transformer_score: s.transformer, baseline_score: s.baseline, ensemble_score: s.ensemble,
       known: isKnown ? ((u.pathname === '/' && !u.search) ? 'known' : 'known_path') : null, redirect,
+      signals: signals(info, text, known, isKnown, S, s.ensemble),
       explanation: explain(text, m, s.logit) };
   }
   return { parse, predict, load, embeddedTarget };
