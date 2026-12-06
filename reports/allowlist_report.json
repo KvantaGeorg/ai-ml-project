@@ -1,0 +1,41 @@
+{
+  "top_n": 10000,
+  "domains": 9983,
+  "shorteners_excluded": [
+    "bit.ly",
+    "bitly.com",
+    "clck.ru",
+    "cutt.ly",
+    "goo.gl",
+    "is.gd",
+    "linktr.ee",
+    "lnkd.in",
+    "me-qr.com",
+    "ow.ly",
+    "rb.gy",
+    "rebrand.ly",
+    "shorturl.at",
+    "t.co",
+    "t.ly",
+    "tiny.cc",
+    "tinyurl.com"
+  ],
+  "phiusiil_test": {
+    "phishing_allowlisted": 9,
+    "legit_allowlisted": 191,
+    "rows": 34649
+  },
+  "fresh": {
+    "phishing_allowlisted": 23,
+    "legit_allowlisted": 3555,
+    "legit_allowlisted_by_source": {
+      "tranco:top10k": 3555
+    },
+    "false_positives_fixed": 925,
+    "ensemble_f1": 0.8236,
+    "with_allowlist_f1": 0.8586,
+    "ensemble_fpr": 0.2422,
+    "with_allowlist_fpr": 0.1556,
+    "note": "Optimistic: legitimate rows come from the same Tranco list (top10k band)."
+  }
+}

@@ -51,11 +51,17 @@ async function check(url){
   try{
     const data=await SCN.predict(url);if(request!==requestNumber)return;
     $('result-url').textContent=data.url;$('result-domain').textContent=data.domain;
-    const flagged=data.ensemble_score>=.5;$('verdict').className='verdict'+(flagged?' flagged':'');
-    $('verdict').textContent=flagged?'Suspicious hostname pattern. Verify the destination independently.':'No strong hostname pattern detected. This does not mean the site is safe.';
-    {const p=data.ensemble_score;$('ensemble-score').textContent=p>=.995?'>99%':p<.005?'<1%':Math.round(p*100)+'%';}
-    $('cnn-score').textContent=data.cnn_score.toFixed(2);$('transformer-score').textContent=data.transformer_score.toFixed(2);$('baseline-score').textContent=data.baseline_score.toFixed(2);
-    renderExplain(data.explanation);lastURL=data.url;$('deep-list').replaceChildren();$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
+    const pct=p=>p>=.995?'>99%':p<.005?'<1%':Math.round(p*100)+'%';
+    const r=data.redirect, shown=r&&!r.error?r:data;let flagged=shown.ensemble_score>=.5,msg,note='Calibrated ensemble of three models',head=pct(shown.ensemble_score);
+    if(r){flagged=!r.known;if(r.known)head='Known';msg=`This link passes through ${data.domain} and forwards to another address: ${r.error?r.url:r.host}. Trusted sites are often used as a disguise. Judge the destination, not ${data.domain}.`;
+      note=r.error?'Destination could not be scored: '+r.error:`Score of the destination ${r.host}`;if(r.error)head='—';}
+    else if(data.known){msg='Known popular domain (Tranco top 10,000).'+(data.known==='known_path'?' Pages on big platforms can still be user-uploaded or redirect elsewhere. Use Deep check if in doubt.':'');
+      head='Known';note=`Known-domain rule. The models alone would say ${pct(data.ensemble_score)}.`;flagged=false;}
+    else msg=flagged?'Suspicious hostname pattern. Verify the destination independently.':'No strong hostname pattern detected. This does not mean the site is safe.';
+    $('verdict').className='verdict'+(flagged?' flagged':'');$('verdict').textContent=msg;
+    $('ensemble-score').textContent=head;$('ensemble-note').textContent=note;
+    $('cnn-score').textContent=shown.cnn_score!=null?shown.cnn_score.toFixed(2):'—';$('transformer-score').textContent=shown.transformer_score!=null?shown.transformer_score.toFixed(2):'—';$('baseline-score').textContent=shown.baseline_score!=null?shown.baseline_score.toFixed(2):'—';
+    renderExplain(shown.explanation||data.explanation);lastURL=data.url;$('deep-list').replaceChildren();$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
     status('');$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){if(request===requestNumber)status(e.message||'Could not check this link.');}
 }

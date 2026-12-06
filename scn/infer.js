@@ -132,14 +132,42 @@ const SCN = (() => {
     return models;
   }
 
-  async function predict(raw) {
+  // Known popular domains (Tranco top 10k, link shorteners removed). A product rule in front of the models:
+  // hostname models flag bare brand domains (google.com) because brand names fill phishing hostnames.
+  let allow = null;
+  function loadAllow() {
+    if (!allow) allow = fetch('model/allowlist.json').then(r => r.ok ? r.json() : { domains: [] })
+      .then(j => new Set(j.domains)).catch(() => new Set());
+    return allow;
+  }
+
+  // A link that carries another full address: google.com/url?q=…, vk.com/away.php?to=…, google.nl/amp/host/…
+  // Phishing often hides behind such redirects on trusted domains, so the destination is what gets scored.
+  function embeddedTarget(url) {
+    let u; try { u = new URL(url); } catch { return null; }
+    const pick = s => { const m = /https?:\/\/[^\s"'<>&#]+/i.exec(s); return m ? m[0] : null; };
+    for (const v of u.searchParams.values()) { const t = pick(v); if (t) return t; }
+    const amp = /^\/amp\/(?:s\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)+(?:\/.*)?)$/i.exec(u.pathname);
+    if (amp) return 'https://' + amp[1];
+    let tail = u.pathname + u.hash; try { tail = decodeURIComponent(tail); } catch {}
+    return pick(tail.slice(1));
+  }
+
+  async function predict(raw, depth = 0) {
     const info = parse(raw);
     if (info.too_long) throw new Error('This URL exceeds the 256-byte model limit. No prediction was made.');
-    const m = await load(), text = modelText(info.netloc), s = scoreText(text, m);
+    const [m, known] = await Promise.all([load(), loadAllow()]);
+    const text = modelText(info.netloc), s = scoreText(text, m);
+    const target = depth === 0 ? embeddedTarget(info.url) : null;
+    let redirect = null;
+    if (target) { try { redirect = await predict(target, 1); } catch (e) { redirect = { url: target, error: e.message }; } }
+    const u = new URL(info.url), bare = !info.is_ip && text === info.domain;
+    const isKnown = bare && !target && known.has(info.domain);
     return { url: info.url, host: info.host, domain: info.domain, is_ip: info.is_ip, too_long: false, model_text: text,
       cnn_score: s.cnn, transformer_score: s.transformer, baseline_score: s.baseline, ensemble_score: s.ensemble,
+      known: isKnown ? ((u.pathname === '/' && !u.search) ? 'known' : 'known_path') : null, redirect,
       explanation: explain(text, m, s.logit) };
   }
-  return { parse, predict, load };
+  return { parse, predict, load, embeddedTarget };
 })();
 if (typeof module !== 'undefined') module.exports = SCN;

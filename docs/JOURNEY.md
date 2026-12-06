@@ -106,3 +106,25 @@ use would need the paid Web Risk API. The key lives only in Vercel as `GSB_API_K
 Verified after redeploy: `wikipedia.org` → "No match"; Google's test URLs
 `malware.testing.google.test/testing/malware/` → MALWARE and `testsafebrowsing.appspot.com/s/phishing.html` →
 SOCIAL_ENGINEERING. The key restriction (Safe Browsing API only) keeps a leaked key useless for anything else.
+
+### Known-domain rule and redirect unwrapping (7 Dec, before the defence)
+While making test QR codes we found that the models flag big brands: google.com 0.87, amazon.com 0.73,
+facebook.com 0.56, microsoft.com 0.54. Reason: brand names are the most common tokens inside phishing hostnames
+(`google-login-verify…`), and a model that only reads the string cannot know that the bare brand domain is real.
+
+Fix (`scripts/build_allowlist.py`, mirrored in `scn/infer.js`). This is a product rule in front of the models, not a model:
+- If the host (without `www.`) **is** the registrable domain and it is in the **Tranco top 10k**, it is shown as a
+  "Known popular domain". The model score is still shown ("the models alone would say 87%").
+- Subdomains (`docs.google.com`, `x.github.io`) still go to the models: phishing on hosted subdomains is common.
+- 17 link shorteners in the top 10k (bit.ly, t.co, …) are excluded: the domain says nothing about the destination.
+- Checking which fresh phishing rows the rule would let through showed a second pattern: **open redirects on
+  trusted domains** (`google.lt/url?q=https://…b-cdn.net`, `vk.ru/away.php?to=…netlify.app`, `google.nl/amp/…`).
+  So a link that carries another full address is never allowlisted. The app extracts the destination and scores
+  that instead ("passes through google.lt and forwards to …").
+
+Effect (`reports/allowlist_report.json`):
+- Fresh set: 925 of the ensemble's false positives are fixed, and 23 of 10,678 phishing rows are let through.
+  Those are user content on big platforms (padlet, coda, telegra.ph, gravatar) and a few odd labels.
+- FPR 0.242 → 0.156, F1 0.824 → 0.859. **Optimistic**: the legitimate rows were sampled from the same Tranco list
+  (one third from the top 10k), so we report the model metrics unchanged and present this only as the product effect.
+- PhiUSIIL test: 9 phishing and 191 legitimate rows hit the rule.
