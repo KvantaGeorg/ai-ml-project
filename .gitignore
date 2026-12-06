@@ -13,6 +13,7 @@ data/*
 
 # LinkLens: keep trained, compact deliverables, exclude secrets and raw data
 !model/cnn.pt
+!model/transformer.pt
 .streamlit/secrets.toml
 .pytest_cache/
 reports/test_predictions.csv

@@ -22,6 +22,176 @@
   },
   "caveat": "Hostname-only model; historical single-source dataset. Test reused after a full-URL experiment; exploratory results, not externally validated. Domain-disjoint split."
  },
+ "v3": {
+  "note": "threshold 0.5 everywhere; ensemble = logistic stacking fitted on validation only",
+  "ensemble_weights": {
+   "CNN": 0.227,
+   "Transformer": 0.379,
+   "Logistic regression": 0.792
+  },
+  "sets": {
+   "test": {
+    "rows": 34649,
+    "phishing_fraction": 0.4141533666195273,
+    "models": {
+     "CNN": {
+      "f1": 0.7852022022418506,
+      "precision": 0.9096081490318436,
+      "recall": 0.6907317073170731,
+      "accuracy": 0.8434875465381396,
+      "false_positive_rate": 0.0485245578599931,
+      "roc_auc": 0.880971591432818,
+      "brier": 0.11779247431313923,
+      "ece": 0.014248125861564112
+     },
+     "Transformer": {
+      "f1": 0.7592395312628042,
+      "precision": 0.9213404932378679,
+      "recall": 0.6456445993031359,
+      "accuracy": 0.8304135761493838,
+      "false_positive_rate": 0.038967436819547764,
+      "roc_auc": 0.8813746905367542,
+      "brier": 0.12206623659985245,
+      "ece": 0.014318775627727084
+     },
+     "Logistic regression": {
+      "f1": 0.7799360511590727,
+      "precision": 0.9144329896907216,
+      "recall": 0.6799303135888501,
+      "accuracy": 0.841092095009957,
+      "false_positive_rate": 0.04497758510271442,
+      "roc_auc": 0.8965104303897155,
+      "brier": 0.11792178035052583,
+      "ece": 0.02767426381653772
+     },
+     "Ensemble (calibrated)": {
+      "f1": 0.8221930299049532,
+      "precision": 0.9226500173430454,
+      "recall": 0.7414634146341463,
+      "accuracy": 0.8671823140638979,
+      "false_positive_rate": 0.04394305138184147,
+      "roc_auc": 0.9152126012283608,
+      "brier": 0.09997771063235056,
+      "ece": 0.014827358508631903
+     }
+    }
+   },
+   "fresh": {
+    "rows": 21356,
+    "phishing_fraction": 0.5,
+    "models": {
+     "CNN": {
+      "f1": 0.8388917634884049,
+      "precision": 0.8427369813817219,
+      "recall": 0.8350814759318225,
+      "accuracy": 0.8396235250046825,
+      "false_positive_rate": 0.1558344259224574,
+      "roc_auc": 0.9045293442490158,
+      "brier": 0.12023570130761162,
+      "ece": 0.06612752340476638
+     },
+     "Transformer": {
+      "f1": 0.8463881222042448,
+      "precision": 0.860390866873065,
+      "recall": 0.8328338640194793,
+      "accuracy": 0.8488480988949242,
+      "false_positive_rate": 0.13513766622963103,
+      "roc_auc": 0.9083581568249215,
+      "brier": 0.11572985069126944,
+      "ece": 0.073390300214534
+     },
+     "Logistic regression": {
+      "f1": 0.7939871411754053,
+      "precision": 0.7685834502103787,
+      "recall": 0.8211275519760255,
+      "accuracy": 0.7869451208091403,
+      "false_positive_rate": 0.2472373103577449,
+      "roc_auc": 0.8661924593651743,
+      "brier": 0.15152526386027312,
+      "ece": 0.06896975488871557
+     },
+     "Ensemble (calibrated)": {
+      "f1": 0.8235920177383592,
+      "precision": 0.7821765498652291,
+      "recall": 0.8696385090840981,
+      "accuracy": 0.8137291627645626,
+      "false_positive_rate": 0.24218018355497284,
+      "roc_auc": 0.910564609177482,
+      "brier": 0.13455840926417661,
+      "ece": 0.11155631423915635
+     }
+    },
+    "slice_bare_domains_only": {
+     "rows": 18604,
+     "why": "removes the subdomain shortcut: every legit row is a bare domain",
+     "models": {
+      "CNN": {
+       "f1": 0.806694456542027,
+       "precision": 0.7957530379280717,
+       "recall": 0.8179409538228615,
+       "accuracy": 0.8329929047516663,
+       "false_positive_rate": 0.1558344259224574,
+       "roc_auc": 0.8968533894035846,
+       "brier": 0.12660932892305812,
+       "ece": 0.09627833917955854
+      },
+      "Transformer": {
+       "f1": 0.8162981680353759,
+       "precision": 0.8174342105263158,
+       "recall": 0.8151652788291698,
+       "accuracy": 0.8436895291335197,
+       "false_positive_rate": 0.13513766622963103,
+       "roc_auc": 0.9000780692561843,
+       "brier": 0.12194125848472505,
+       "ece": 0.09692847751937722
+      },
+      "Logistic regression": {
+       "f1": 0.7668786835502129,
+       "precision": 0.7133861687113234,
+       "recall": 0.829043653797628,
+       "accuracy": 0.785261234143195,
+       "false_positive_rate": 0.2472373103577449,
+       "roc_auc": 0.8777769688025927,
+       "brier": 0.15227616922275233,
+       "ece": 0.11650743692965944
+      },
+      "Ensemble (calibrated)": {
+       "f1": 0.7833333333333333,
+       "precision": 0.723540731237973,
+       "recall": 0.8538985616956851,
+       "accuracy": 0.7987529563534723,
+       "false_positive_rate": 0.24218018355497284,
+       "roc_auc": 0.9042272848629747,
+       "brier": 0.14566493124501,
+       "ece": 0.14018706467446154
+      }
+     }
+    },
+    "by_source": {
+     "openphish": {
+      "rows": 241,
+      "ensemble_flag_rate": 0.9543568464730291
+     },
+     "phishtank": {
+      "rows": 10437,
+      "ensemble_flag_rate": 0.8676822841812781
+     },
+     "tranco:100k-1M": {
+      "rows": 3558,
+      "ensemble_flag_rate": 0.23974142776840923
+     },
+     "tranco:10k-100k": {
+      "rows": 3560,
+      "ensemble_flag_rate": 0.22640449438202248
+     },
+     "tranco:top10k": {
+      "rows": 3560,
+      "ensemble_flag_rate": 0.2603932584269663
+     }
+    }
+   }
+  }
+ },
  "failures": [
   {
    "url": "https://www.dixxon.com",

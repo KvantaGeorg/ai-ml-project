@@ -1,0 +1,96 @@
+# Project journey: what we tried, what we kept, and why
+
+A running log of decisions, dead ends and pivots, for the defence and for the report.
+Newest entries at the bottom. Numbers come from files in `reports/`.
+
+## 1. TextLens (OCR) — started, then dropped (2 Dec)
+
+- Repo started as a website template for text recognition (OCR): "TextLens", static HTML + Tesseract.js demo.
+- Maksym prepared the IAM handwriting dataset (PR #1: `prepare_data.py`, PyTorch loader for CTC, augmentation).
+  Good data engineering, but no model was trained on it.
+- **Pivot:** the team switched to phishing detection from QR codes (LinkLens), a topic with a clear
+  user story (scan a QR on a poster or menu → see where it leads → model flags risk). PR #1 is not used.
+
+## 2. LinkLens v1: full-URL models — discarded (6 Dec)
+
+- Dataset: PhiUSIIL (UCI, CC BY 4.0), ~235k URLs. Cleaned (invalid, >256 bytes, duplicates, conflicting labels).
+- Split by **registrable domain** (GroupShuffleSplit 70/15/15, seed 42): no domain appears in two splits,
+  so the model cannot memorise a site.
+- First models read the full URL. Audit found **shortcuts**: every legitimate training URL used `https`
+  and `www`, and legitimate URLs were mostly bare homepages. The model learned "http or a path = phishing"
+  (it flagged `example.com/login` and Wikipedia article paths). Full-URL F1 0.85 looked good but was inflated.
+- Decision: remove scheme, leading `www.` and path/query. Full-URL results kept in `reports/full_url_*`.
+
+## 3. LinkLens v2: hostname-only models (6 Dec)
+
+- Input = hostname (+ port), leading `www.` removed.
+- Baseline: TF-IDF char 3–5-grams (60k features) + logistic regression.
+- CNN from scratch: UTF-8 bytes → Embedding(257,24) → 2× Conv1d → global max pool → dense. 29.5k parameters.
+- Both trained on the same stratified 60k training rows (CPU, ~minutes).
+- Test (34,649 URLs): CNN F1 0.785, AUC 0.881; LR F1 0.780, AUC 0.897. CNN barely beats the baseline.
+- Known limits: test was reused after the full-URL experiment (results exploratory); ordinary subdomains
+  (`docs.python.org`) trigger false alarms; hostname-only cannot see phishing on a legitimate host.
+
+## 4. App: Streamlit → Starlette → static site on Vercel (6–7 Dec)
+
+- Streamlit prototype (`app.py`) first; then a mobile-first Starlette server (`server.py`) with an in-browser
+  QR scanner (jsQR) styled after the QNTM site. Phone demo needed a temporary Cloudflare tunnel.
+- torch is too large for Vercel serverless, so we **ported both models to plain JavaScript** (`scn/infer.js`):
+  weights exported to JSON by `scripts/export_web.py`; scores match Python within 4e-6 on 990 test URLs,
+  0 label flips. Branded **SCN**, deployed as its own Vercel project, permanent HTTPS at `scn.qntm.lt`
+  (CNAME at the DNS host). Not part of the QNTM product code; the domain is only borrowed for the demo.
+
+## 5. v3: fresh data, a transformer, calibration, explanations, deep check (7 Dec)
+
+**Fresh, independent test set** (`scripts/fresh_data.py`, report `reports/fresh_data_report.json`).
+PhishTank verified-online dump + OpenPhish feed (live phishing, downloaded 7 Dec) vs. Tranco top-1M
+(sampled evenly from top 10k / 10k–100k / 100k–1M). Every domain seen anywhere in PhiUSIIL removed;
+max 3 hosts per phishing domain. 10,678 phishing + 10,678 legitimate. Never used to choose anything.
+Caveat found while building it: 26% of phishing hosts have a subdomain, 0% of Tranco rows do, so we also
+report a "bare domains only" slice that removes that shortcut.
+
+**Transformer** (`src/transformer.py`): bytes → Embedding(257,64) + learned positions, 2 pre-norm blocks
+(4 heads, FFN 128, GELU), masked mean pool. Same 60k rows, 8 epochs, ~2 min on CPU. Best val F1 0.813.
+
+**Calibration + ensemble** (`scripts/evaluate_v3.py`): logistic stacking on the three models' validation
+logits. Its output is a calibrated probability. Weights: LR 0.79, transformer 0.38, CNN 0.23.
+
+| Model | Old test F1 | Old test AUC | Fresh F1 | Fresh AUC | Fresh FPR |
+|---|---|---|---|---|---|
+| CNN | 0.785 | 0.881 | 0.839 | 0.905 | 0.156 |
+| Transformer | 0.759 | 0.881 | **0.846** | 0.908 | **0.135** |
+| Logistic regression | 0.780 | 0.897 | 0.794 | 0.866 | 0.247 |
+| Ensemble (calibrated) | **0.822** | **0.915** | 0.824 | **0.911** | 0.242 |
+
+What we learned:
+- The models **do generalise** to phishing collected years later (fresh AUC ≈ 0.90), so they learned more than
+  dataset artefacts.
+- **What wins on old data does not win on new data.** The ensemble is best in-distribution, but it leans on
+  logistic regression, which generalises worst; on fresh data the transformer alone is best. We kept the ensemble
+  as the headline because it was chosen *before* looking at the fresh set; changing it now would turn the fresh
+  set into another reused test.
+- Calibration is good in-distribution (ECE 0.015) and worse on fresh data (ECE 0.11): base rate and domain mix
+  shifted. Calibration is only valid on data like the calibration data.
+- False alarms on fresh data are mostly Tranco domains that look odd: CDNs/DNS infra (`awsdns-33.net`), punycode
+  (`xn--…`), betting sites, `.xyz`. Tranco ranks traffic, not trustworthiness, so some are label noise.
+- Misses are mostly **hacked legitimate sites** (phishing in the path of an ordinary domain). A hostname model
+  cannot see them by design; this motivates the deep check.
+
+**Explanation**: occlusion. Remove one character, re-score, measure the change in ensemble **log-odds**
+(probability saturates near 0/1, log-odds does not). Shown as red/green highlighting. Example: in
+`paypa1-secure-login.xyz` the `.xyz` and `secure`/`login` push up; in `wikipedia.org` the `.org` pushes down.
+
+**Browser port** of the transformer and ensemble: scores match PyTorch within 5e-6 on 534 fresh URLs, 0 flips
+(`scripts/check_web_parity.js`). ~120 ms per URL including the explanation (24 extra re-scorings).
+
+**Deep check** (`scn/api/check.js`, Vercel serverless function, only on button press):
+OpenPhish feed, PhishTank checkurl, Google Safe Browsing (needs `GSB_API_KEY`), domain age via RDAP
+(IANA bootstrap to find each registry), TLS certificate (trusted? issuer? age), redirect chain (headers only,
+max 5 hops). SSRF protection: ports 80/443 only, every hop must resolve to a public IP.
+Dead ends: `rdap.org` returned 403 to server requests → switched to the IANA bootstrap; PhishTank returns
+`in_database: true` for Wikipedia (someone reported it) → only "verified and valid" counts as bad; for hosts on
+shared platforms (`*.workers.dev`, `*.github.io`) domain age is meaningless → reported as such.
+We do **not** merge these signals into the ML score: there is no labelled data to learn the weights, so they
+are shown side by side.
+
+**Deployment**: already permanent HTTPS on Vercel (`scn.qntm.lt`), so Render/Railway/HF Spaces were not needed.

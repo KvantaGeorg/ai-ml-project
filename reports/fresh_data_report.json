@@ -1,0 +1,37 @@
+{
+  "built_on": "2026-12-07",
+  "sources": {
+    "phishtank": "http://data.phishtank.com/data/online-valid.csv",
+    "openphish": "https://raw.githubusercontent.com/openphish/public_feed/refs/heads/main/feed.txt",
+    "tranco": "https://tranco-list.eu/top-1m.csv.zip"
+  },
+  "sha256": {
+    "phishtank": "6a7a6ba32442d26c4cbb50ee2441331805a71d52611846ed1f231c33b3a3aeda",
+    "openphish": "4f8dce28fce0e9b911dd09f0aef7cfa403e52d37c8eae5e108d4fe82738da56e",
+    "tranco": "2965f68220a2b4849b06d1edb7302307923a8ccec8bd255767e96c9dc0a700f7"
+  },
+  "phishing_raw_urls": 42361,
+  "dropped": {
+    "invalid": 542,
+    "seen_domain": 24147
+  },
+  "phishing_rows": 10678,
+  "phishing_by_source": {
+    "phishtank": 10437,
+    "openphish": 241
+  },
+  "legitimate_rows": 10678,
+  "legitimate_by_band": {
+    "tranco:top10k": 3560,
+    "tranco:10k-100k": 3560,
+    "tranco:100k-1M": 3558
+  },
+  "domain_overlap_with_phiusiil": 0,
+  "phishing_with_subdomain_fraction": 0.25772616594867953,
+  "legitimate_with_subdomain_fraction": 0.0,
+  "caveats": [
+    "Never used for training, threshold choice or model selection.",
+    "Legitimate examples are bare registrable domains from Tranco; phishing hosts are often subdomains. A subdomain shortcut can inflate or deflate scores; see the subdomain fractions above.",
+    "Feeds contain currently live phishing; labels reflect the download date."
+  ]
+}

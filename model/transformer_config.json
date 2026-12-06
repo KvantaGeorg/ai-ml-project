@@ -1,0 +1,11 @@
+{
+  "architecture": "byte transformer: Embedding(257,64)+learned positions(64), 2 pre-norm blocks (4 heads, FFN 128, GELU), masked mean pool, Linear(1)",
+  "max_bytes": 64,
+  "hostnames_truncated_fraction": 0.00915,
+  "parameters": 87681,
+  "epochs_completed": 8,
+  "best_validation_f1": 0.8129200521617013,
+  "training_rows": 60000,
+  "seed": 42,
+  "preprocessing": "same as CNN: hostname and port only, no leading www"
+}

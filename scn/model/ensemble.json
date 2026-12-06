@@ -1,0 +1,14 @@
+{
+  "features": [
+    "CNN",
+    "Transformer",
+    "Logistic regression"
+  ],
+  "coef": [
+    0.22675404829384696,
+    0.37900347854535,
+    0.7923305750909194
+  ],
+  "intercept": 0.39585317186081925,
+  "fitted_on": "validation split logits (CNN raw logit, transformer raw logit, LR decision function)"
+}

@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import joblib, torch
 from src.cnn import URLCNN
+from src.transformer import HostTransformer
 
 OUT = ROOT / 'scn'
 
@@ -24,6 +25,13 @@ def export_cnn():
     sd = {k: v.tolist() for k, v in m.state_dict().items()}
     rnd = lambda t: [rnd(x) for x in t] if isinstance(t, list) else r(t, 6)
     return {k: rnd(v) for k, v in sd.items()}
+
+
+def export_transformer():
+    m = HostTransformer()
+    m.load_state_dict(torch.load(ROOT / 'model/transformer.pt', map_location='cpu', weights_only=True))
+    rnd = lambda t: [rnd(x) for x in t] if isinstance(t, list) else r(t, 6)
+    return {k: rnd(v.tolist()) for k, v in m.state_dict().items()}
 
 
 def export_baseline():
@@ -41,7 +49,10 @@ def main():
     (OUT / 'model').mkdir(parents=True, exist_ok=True)
     (OUT / 'model/cnn.json').write_text(json.dumps(export_cnn(), separators=(',', ':')))
     (OUT / 'model/baseline.json').write_text(json.dumps(export_baseline(), separators=(',', ':'), ensure_ascii=False))
+    (OUT / 'model/transformer.json').write_text(json.dumps(export_transformer(), separators=(',', ':')))
+    shutil.copy(ROOT / 'model/ensemble.json', OUT / 'model/ensemble.json')
     evidence = {'metrics': json.loads((ROOT / 'reports/metrics.json').read_text()),
+                'v3': json.loads((ROOT / 'reports/metrics_v3.json').read_text()),
                 'failures': list(csv.DictReader((ROOT / 'reports/five_failures.csv').open()))}
     (OUT / 'model/evidence.json').write_text(json.dumps(evidence, indent=1))
     for sub in ('vendor', 'fonts'):
