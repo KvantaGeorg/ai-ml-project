@@ -32,3 +32,14 @@ The original Streamlit research interface remains available with `streamlit run 
 Visual reference: the team's QNTM business site. QR decoder: jsQR (Apache-2.0); font: Geist (SIL OFL). Licenses are bundled under `web/vendor` and `web/fonts`.
 
 [Dataset: PhiUSIIL, UCI, CC BY 4.0](https://archive.ics.uci.edu/dataset/967/phiusil+phishing+url+dataset).
+
+## SCN (static web version)
+
+`scn/` is a static build: the CNN and baseline run in the browser (plain JavaScript, scores match Python to 1e-5). No server or external API.
+
+```bash
+.venv/bin/python scripts/export_web.py          # rebuild scn/model/*.json after retraining
+python3 -m http.server 8766 --directory scn     # http://localhost:8766
+```
+
+Deploy: Vercel project with root directory `scn`, framework "Other", no build command.
