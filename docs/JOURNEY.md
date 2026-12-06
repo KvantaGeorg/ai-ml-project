@@ -94,3 +94,8 @@ We do **not** merge these signals into the ML score: there is no labelled data t
 are shown side by side.
 
 **Deployment**: already permanent HTTPS on Vercel (`scn.qntm.lt`), so Render/Railway/HF Spaces were not needed.
+
+Live check (7 Dec, scn.qntm.lt): `bit.ly/…` gets 99% from the ensemble. Link shorteners are frequent in phishing
+data, so the hostname model treats the shortener itself as risky; it cannot know where this particular link goes.
+The deep check resolves that: it follows the redirect and shows the real destination. Good example of why the
+two layers (ML on the hostname + live signals) complement each other.
