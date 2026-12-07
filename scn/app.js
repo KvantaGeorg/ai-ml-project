@@ -8,7 +8,9 @@ async function deepCheck(){const b=$('deep-button');b.disabled=true;b.textConten
  try{const r=await fetch('api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:lastURL}),signal:AbortSignal.timeout(25000)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Deep check failed.');
   for(const c of d.checks){const li=document.createElement('li');li.className='st-'+c.status;const i=document.createElement('b');i.textContent=ICON[c.status]||'?';const t=document.createElement('div');const h=document.createElement('strong');h.textContent=c.label;const p=document.createElement('p');p.textContent=c.detail;t.append(h,p);
    if(c.chain&&c.chain.length>1){const ol=document.createElement('ol');for(const hop of c.chain){const x=document.createElement('li');x.textContent=(hop.status||'')+' '+hop.url;ol.append(x);}t.append(ol);}li.append(i,t);list.append(li);}
-  const bad=d.checks.some(c=>c.status==='bad');b.textContent=bad?'Warning signs found':'Deep check done';
+  const nb=d.checks.filter(c=>c.status==='bad').length,nw=d.checks.filter(c=>c.status==='warn').length,n=d.checks.length,sm=$('deep-summary');
+  sm.hidden=false;sm.className='deep-summary '+(nb?'bad':nw?'':'ok');sm.textContent=nb||nw?`${nb+nw} of ${n} checks found problems`+(nb?` (${nb} serious)`:'')+'.':`No problems found in ${n} checks.`;
+  b.textContent=nb?'Warning signs found':'Deep check done';
  }catch(e){const li=document.createElement('li');li.className='st-unknown';li.textContent=e.message||'Deep check failed.';list.append(li);b.disabled=false;b.textContent='Try deep check again';}}
 const $=id=>document.getElementById(id);
 let stream=null, timer=null, generation=0, facing='environment', requestNumber=0;
@@ -69,29 +71,52 @@ async function tick(ticket){
   }
   timer=setTimeout(()=>tick(ticket),40);
 }
+let lastData=null;
+const STRICT={off:{amber:.3,red:.7},on:{amber:.15,red:.5}};
+function render(data){
+  const pct=p=>p>=.995?'>99%':p<.005?'<1%':Math.round(p*100)+'%';
+  const r=data.redirect, shown=r&&!r.error?r:data, known=r?r.known:data.known;
+  const sig=shown.signals||[], bad=!known&&sig.some(x=>x.level==='bad');
+  const v=known?.03:(r&&r.error?null:shown.ensemble_score), T=$('strict-mode').checked?STRICT.on:STRICT.off;
+  let level=v==null?'amber':(v>=T.red||bad)?'red':v>=T.amber?'amber':'green';
+  if(r&&!r.known&&level==='green')level='amber';
+  if(known&&!bad)level='green';
+  const ACT={red:['✕','Do not enter passwords or card details here'],amber:['!','Not sure. Check the address yourself before you continue'],green:['✓','No clear warning signs']};
+  let why;
+  if(r)why=`This link passes through ${data.domain} and forwards to ${r.error?r.url:r.host}. Trusted sites are often used as a disguise, so the destination is what we score.`;
+  else if(known)why=`${data.domain} is a known popular domain (Tranco top 10,000).`+(data.known==='known_path'?' Pages on big platforms can still be user-uploaded, so use Deep check if in doubt.':'');
+  else if(bad&&v<T.red)why='The models are not sure, but the address imitates a known brand.';
+  else if(level==='red')why='The address looks like typical phishing.';
+  else if(level==='amber')why='Some signs point to phishing, some do not.';
+  else why='The address does not look like typical phishing. That does not prove the site is safe.';
+  $('action').className='action '+level;$('action-icon').textContent=ACT[level][0];$('action-text').textContent=ACT[level][1];$('verdict').textContent=why;
+  $('result-url').textContent=data.url;$('result-domain').textContent=data.domain;
+  $('ensemble-score').textContent=known?'<5%':v==null?'—':pct(v);
+  const chip=known?['low','Known site']:bad?['high','Imitates a brand']:level==='red'?['high','High risk']:level==='amber'?['mid','Uncertain']:['low','Low risk'];
+  $('risk-level').className='risk-chip '+chip[0];$('risk-level').textContent=chip[1];
+  $('risk-bar').hidden=v==null;$('risk-bar').style.left=(Math.max(1,Math.min(99,(v??.5)*100)))+'%';
+  $('score-meaning').textContent=known?'In our test data, fewer than 5 in 100 links on known popular domains were phishing.':v==null?'The destination could not be scored.':
+    `Of 100 links that scored like this in our tests, about ${Math.max(1,Math.min(99,Math.round(v*100)))} were phishing.`+(bad&&v<T.red?' The models alone are not alarmed, but the lookalike check is: that is why the warning is red.':'');
+  const ms=[shown.cnn_score,shown.transformer_score,shown.baseline_score].filter(x=>x!=null),k=ms.filter(x=>x>=.5).length;
+  $('agreement').textContent=known?`Known-domain rule applied. The models alone would say ${pct(data.ensemble_score)}.`:!ms.length?'':
+    k===ms.length?`All ${ms.length} models see a phishing pattern.`:k===0?`All ${ms.length} models agree: no phishing pattern.`:`The models disagree (${k} of ${ms.length} see phishing). Be more careful.`;
+  $('ensemble-note').textContent=(r&&!r.error?`Score of the destination ${r.host}. `:'')+($('strict-mode').checked?'Strict mode: warns earlier, more false alarms.':'Calibrated ensemble of three models.');
+  $('cnn-score').textContent=shown.cnn_score!=null?shown.cnn_score.toFixed(2):'—';$('transformer-score').textContent=shown.transformer_score!=null?shown.transformer_score.toFixed(2):'—';$('baseline-score').textContent=shown.baseline_score!=null?shown.baseline_score.toFixed(2):'—';
+  const ul=$('why-list');ul.replaceChildren();$('why-list').parentElement.hidden=!sig.length;
+  sig.forEach((x,i)=>{const li=document.createElement('li');li.className=x.level;if(i>=3)li.hidden=true;const b=document.createElement('b');b.textContent=x.level==='good'?'✓':x.level==='bad'?'✕':'!';
+    const d=document.createElement('div');const h=document.createElement('strong');h.textContent=x.title;const p=document.createElement('p');p.textContent=x.detail;d.append(h,p);li.append(b,d);ul.append(li);});
+  $('why-more').hidden=sig.length<=3;$('why-more').textContent=`Show ${sig.length-3} more`;
+  renderExplain(shown.explanation||data.explanation);
+}
+$('why-more').onclick=()=>{$('why-list').querySelectorAll('li[hidden]').forEach(li=>li.hidden=false);$('why-more').hidden=true;};
+$('strict-mode').checked=localStorage.getItem('scn-strict')==='1';
+$('strict-mode').onchange=()=>{localStorage.setItem('scn-strict',$('strict-mode').checked?'1':'0');if(lastData)render(lastData);};
 async function check(url){
   const request=++requestNumber; status('Checking the address…');$('result').hidden=true;
   try{
     const data=await SCN.predict(url);if(request!==requestNumber)return;
-    $('result-url').textContent=data.url;$('result-domain').textContent=data.domain;
-    const pct=p=>p>=.995?'>99%':p<.005?'<1%':Math.round(p*100)+'%';
-    const r=data.redirect, shown=r&&!r.error?r:data;let flagged=shown.ensemble_score>=.5,msg,note='Calibrated ensemble of three models',head=pct(shown.ensemble_score);
-    if(r){flagged=!r.known;if(r.known)head='<5%';msg=`This link passes through ${data.domain} and forwards to another address: ${r.error?r.url:r.host}. Trusted sites are often used as a disguise. Judge the destination, not ${data.domain}.`;
-      note=r.error?'Destination could not be scored: '+r.error:`Score of the destination ${r.host}`;if(r.error)head='—';}
-    else if(data.known){msg='Known popular domain (Tranco top 10,000).'+(data.known==='known_path'?' Pages on big platforms can still be user-uploaded or redirect elsewhere. Use Deep check if in doubt.':'');
-      head='<5%';note=`Known-domain rule: under 5% of known-domain links in our test data were phishing. The models alone would say ${pct(data.ensemble_score)}.`;flagged=false;}
-    else if(!flagged&&(shown.signals||[]).some(x=>x.level==='bad'))msg='The models are not sure, but the address imitates a known brand. Treat it as suspicious.';
-    else msg=flagged?'Suspicious hostname pattern. Verify the destination independently.':'No strong hostname pattern detected. This does not mean the site is safe.';
-    if(!r&&!data.known&&(shown.signals||[]).some(x=>x.level==='bad'))flagged=true;
-    $('verdict').className='verdict'+(flagged?' flagged':'');$('verdict').textContent=msg;
-    $('ensemble-score').textContent=head;$('ensemble-note').textContent=note;
-    {const known=r?r.known:data.known,v=known?.03:(r&&r.error?null:shown.ensemble_score),lvl=v==null?['','Unknown']:v>=.7?['high','High risk']:(!known&&(shown.signals||[]).some(x=>x.level==='bad'))?['high','Imitates a brand']:v<.3?['low','Low risk']:['mid','Uncertain'];
-     $('risk-level').className='risk-chip '+lvl[0];$('risk-level').textContent=lvl[1];$('risk-bar').style.left=v==null?'50%':(Math.max(1,Math.min(99,v*100)))+'%';$('risk-bar').hidden=v==null;}
-    $('cnn-score').textContent=shown.cnn_score!=null?shown.cnn_score.toFixed(2):'—';$('transformer-score').textContent=shown.transformer_score!=null?shown.transformer_score.toFixed(2):'—';$('baseline-score').textContent=shown.baseline_score!=null?shown.baseline_score.toFixed(2):'—';
-    {const ul=$('why-list');ul.replaceChildren();const sig=shown.signals||[];$('why-list').parentElement.hidden=!sig.length;
-     for(const x of sig){const li=document.createElement('li');li.className=x.level;const b=document.createElement('b');b.textContent=x.level==='good'?'✓':x.level==='bad'?'✕':'!';
-      const d=document.createElement('div');const h=document.createElement('strong');h.textContent=x.title;const p=document.createElement('p');p.textContent=x.detail;d.append(h,p);li.append(b,d);ul.append(li);}}
-    renderExplain(shown.explanation||data.explanation);lastURL=data.url;$('deep-list').replaceChildren();$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
+    lastData=data;render(data);
+    lastURL=data.url;$('deep-list').replaceChildren();$('deep-summary').hidden=true;$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
     status('');$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){if(request===requestNumber)status(e.message||'Could not check this link.');}
 }
