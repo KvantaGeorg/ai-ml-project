@@ -179,3 +179,55 @@ The panel does not change the number. When the models are unsure but a lookalike
 and the chip shows "Imitates a brand". Example: rnicrosoft.com gets 17% from the models, and the panel catches it.
 This is the main demo point: ML and rules complement each other.
 The test sheet got a 4th row of lookalikes with mid scores.
+
+### Clearer result screen (8 Dec, night)
+The result now reads top-down:
+- an action line (🔴 "Do not enter passwords or card details here" / 🟡 "Not sure, check the address" / 🟢 "No clear warning signs");
+- the number with its meaning ("Of 100 links that scored like this in our tests, about N were phishing");
+- model agreement in one line ("All 3 models agree" / "The models disagree (1 of 3)");
+- the top 3 reasons, the rest behind "Show more";
+- the deep check summarised ("2 of 6 checks found problems");
+- the technical parts (character highlight, three scores) folded under "How the model saw it".
+**Strict mode** toggle: yellow from 15% / red from 50% (normal: 30% / 70%). On the v5 holdout, normal mode warns on
+87% of phishing and 11% of normal sites; strict mode on 94% and 41%.
+
+### v5: retrained base models (8 Dec, night)
+Until v4 the three base models had only seen PhiUSIIL; fresh data was used only for calibration.
+`scripts/build_v5_data.py` → `scripts/train_v5.py`:
+- **Splits by domain:** fresh holdout = the same half as v4 (never touched). The calib half is split into
+  fresh_train (70%, training) and fresh_stack (30%, epoch choice and ensemble fit).
+- **Label cleaning (rules fixed before seeing any model output):** 147 Tranco "legitimate" rows with gambling
+  vocabulary dropped (Tranco ranks popularity, not safety). Lookalike rules were tried for cleaning too, but they
+  hit real corporate domains (microsofttranslator.com, alibabagroup.com), so only gambling was used.
+- **Synthetic data:** 2,214 lookalikes (homoglyphs, typos, brand+word, brand as subdomain) for 56 brands, plus 5,367
+  legitimate brand and popular domains. Lookalikes of the other **25 brands** were held out as a generalisation test.
+- Training: 60k PhiUSIIL + fresh_train ×3 + synthetic = 89,838 rows. Same architectures and hyperparameters.
+  About 6 minutes on CPU.
+
+Results (fresh holdout, 10,683 links, evaluated once):
+| | F1 | AUC | False alarms | ECE |
+|---|---|---|---|---|
+| v4 | 0.861 | 0.914 | 6.4% | 0.016 |
+| **v5** | **0.887** | **0.939** | **4.1%** | **0.008** |
+- PhiUSIIL test: F1 0.771 → 0.779, AUC 0.903 → 0.906 (the old-data trade-off of v4 is partly recovered).
+- Lookalikes of **unseen** brands caught: 68% → **80%**. Official brand domains flagged: 44% → 30%; the known-domain
+  rule covers most of the rest.
+- New weights: CNN 0.34, Transformer 0.38, LR 0.36. All three now contribute about equally.
+- Browser parity: JS vs PyTorch max difference < 4e-6 on 214 links, 0 flipped decisions.
+
+### Learned deep check: domain age (8 Dec, night)
+`scripts/collect_rdap.py`: RDAP registration dates for 2,400 fresh domains (1,200 fit from fresh_stack,
+1,200 eval from the holdout). 1,373 OK, 381 TLDs without RDAP, the rest failed or were not found.
+Feeds were not used as features (they are the label source), and neither were live TLS/redirect checks (many
+phishing sites are already offline, a biased signal).
+First attempt: an "age unknown" flag got a large weight. This is a dataset artefact (unknown age depends on
+TLD and takedowns), so the model is now fitted and applied **only when the age is known**.
+`scripts/train_deepcheck.py`, evaluated on 670 holdout domains with a known age:
+| | F1 | AUC | Recall | False alarms |
+|---|---|---|---|---|
+| Hostname only | 0.736 | 0.853 | 61% | 2.7% |
+| **+ domain age** | **0.776** | **0.903** | **68%** | 3.3% |
+Median age: phishing 205 days, legitimate 14.6 years. This subset is harder than the full set: these are the
+links that survive in RDAP, often older hacked domains. Shown after Deep check as
+"Risk with domain age: 78% → 97% (registered 12 days ago)". Skipped for known domains and redirects.
+Small sample. It is a demonstration that the second layer can learn, not a final model.
