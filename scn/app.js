@@ -11,6 +11,7 @@ async function deepCheck(){const b=$('deep-button');b.disabled=true;b.textConten
   const nb=d.checks.filter(c=>c.status==='bad').length,nw=d.checks.filter(c=>c.status==='warn').length,n=d.checks.length,sm=$('deep-summary');
   sm.hidden=false;sm.className='deep-summary '+(nb?'bad':nw?'':'ok');sm.textContent=nb||nw?`${nb+nw} of ${n} checks found problems`+(nb?` (${nb} serious)`:'')+'.':`No problems found in ${n} checks.`;
   b.textContent=nb?'Warning signs found':'Deep check done';
+  fuseAge(d.checks.find(c=>c.id==='age'));
  }catch(e){const li=document.createElement('li');li.className='st-unknown';li.textContent=e.message||'Deep check failed.';list.append(li);b.disabled=false;b.textContent='Try deep check again';}}
 const $=id=>document.getElementById(id);
 let stream=null, timer=null, generation=0, facing='environment', requestNumber=0;
@@ -71,7 +72,16 @@ async function tick(ticket){
   }
   timer=setTimeout(()=>tick(ticket),40);
 }
-let lastData=null;
+let lastData=null,deepModel=null;
+fetch('model/deepcheck.json?v=v5').then(r=>r.ok?r.json():null).then(j=>deepModel=j).catch(()=>{});
+// Learned deep check: hostname ensemble + domain age (RDAP), fitted on fresh data where the age is known.
+function fuseAge(age){const el=$('deep-fused');el.hidden=true;const d=lastData;
+  if(!deepModel||!d||d.known||d.redirect||!age||age.days==null)return;
+  const p=Math.min(1-1e-6,Math.max(1e-6,d.ensemble_score)),z=Math.log(p/(1-p)),x=[z,Math.log1p(age.days),age.days<30?1:0,age.days<365?1:0];
+  const q=1/(1+Math.exp(-(deepModel.intercept+x.reduce((s,v,i)=>s+v*deepModel.coef[i],0))));const pc=v=>v>=.995?'>99%':v<.005?'<1%':Math.round(v*100)+'%';
+  const when=age.days<365?age.days+' days':(age.days/365).toFixed(1)+' years';
+  el.hidden=false;el.className='deep-fused '+(q>=.7?'bad':q>=.3?'mid':'ok');
+  el.textContent=`Risk with domain age: ${pc(d.ensemble_score)} → ${pc(q)} (domain registered ${when} ago). A second model, trained on fresh data, combines the address score with the domain's age.`;}
 const STRICT={off:{amber:.3,red:.7},on:{amber:.15,red:.5}};
 function render(data){
   const pct=p=>p>=.995?'>99%':p<.005?'<1%':Math.round(p*100)+'%';
@@ -110,13 +120,15 @@ function render(data){
 }
 $('why-more').onclick=()=>{$('why-list').querySelectorAll('li[hidden]').forEach(li=>li.hidden=false);$('why-more').hidden=true;};
 $('strict-mode').checked=localStorage.getItem('scn-strict')==='1';
-$('strict-mode').onchange=()=>{localStorage.setItem('scn-strict',$('strict-mode').checked?'1':'0');if(lastData)render(lastData);};
+function strictInfo(){const t=window.SCN_EVIDENCE?.v5?.thresholds_v5;if(!t)return;const on=$('strict-mode').checked,a=t[on?'0.15':'0.3'];
+  $('strict-info').textContent=`${on?'Strict':'Normal'} mode warns on ${Math.round(a.recall*100)}% of phishing links and on ${Math.round(a.false_alarms*100)}% of normal sites in our held-out test.`;}
+$('strict-mode').onchange=()=>{localStorage.setItem('scn-strict',$('strict-mode').checked?'1':'0');strictInfo();if(lastData)render(lastData);};
 async function check(url){
   const request=++requestNumber; status('Checking the address…');$('result').hidden=true;
   try{
     const data=await SCN.predict(url);if(request!==requestNumber)return;
     lastData=data;render(data);
-    lastURL=data.url;$('deep-list').replaceChildren();$('deep-summary').hidden=true;$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
+    lastURL=data.url;$('deep-list').replaceChildren();$('deep-summary').hidden=true;$('deep-fused').hidden=true;$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
     status('');$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){if(request===requestNumber)status(e.message||'Could not check this link.');}
 }
@@ -154,11 +166,11 @@ $('phone-button').onclick=async()=>{
 };
 $('close-phone').onclick=()=>$('phone-dialog').close();
 $('copy-link').onclick=async()=>{try{await navigator.clipboard.writeText(phoneURL);$('phone-message').textContent='Link copied.';}catch{$('phone-message').textContent=phoneURL;}};
-async function evidence(){try{const r=await fetch('model/evidence.json?v=v4.1');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4;
+async function evidence(){try{const r=await fetch('model/evidence.json?v=v5');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4,v5=d.v5.sets;window.SCN_EVIDENCE=d;strictInfo();
  const body=$('mtable').querySelector('tbody');const f=x=>x.toFixed(3);
- const rows=[...['CNN','Transformer','Logistic regression'].map(n=>[n,v3.test.models[n],v4.holdout[n]]),['Ensemble v3 (calibrated on PhiUSIIL)',v4.phiusiil_test.v3,v4.holdout.v3],['Ensemble v4 (calibrated on fresh data) · used here',v4.phiusiil_test.v4,v4.holdout.v4]];
- for(const [n,t,h] of rows){const tr=document.createElement('tr');if(n.includes('used here'))tr.className='best';for(const x of [n,f(t.f1),f(h.f1),f(h.roc_auc),Math.round(h.false_positive_rate*100)+'%']){const td=document.createElement('td');td.textContent=x;tr.append(td);}body.append(tr);}
- $('sample-count').textContent=v3.test.rows.toLocaleString()+' old test URLs · fresh: '+v4.split.holdout_rows.toLocaleString()+' held-out URLs from PhishTank, OpenPhish and Tranco (the other '+v4.split.calib_rows.toLocaleString()+' were used only to calibrate v4) · no domain overlap with training';
+ const rows=[...['CNN','Transformer','Logistic regression'].map(n=>[n+' (v5)',v5.phiusiil_test['v5_'+n],v5.fresh_holdout['v5_'+n]]),['Ensemble v3 (calibrated on PhiUSIIL)',v4.phiusiil_test.v3,v4.holdout.v3],['Ensemble v4 (re-calibrated on fresh data)',v4.phiusiil_test.v4,v4.holdout.v4],['Ensemble v5 (retrained with fresh data + lookalikes) · used here',v5.phiusiil_test.v5_ensemble,v5.fresh_holdout.v5_ensemble]];
+ for(const [n,t,h] of rows){const tr=document.createElement('tr');if(n.includes('used here'))tr.className='best';for(const x of [n,f(t.f1),f(h.f1),f(h.roc_auc),(h.false_positive_rate*100).toFixed(1)+'%']){const td=document.createElement('td');td.textContent=x;tr.append(td);}body.append(tr);}
+ $('sample-count').textContent=v3.test.rows.toLocaleString()+' old test URLs · fresh: '+v4.split.holdout_rows.toLocaleString()+' held-out URLs from PhishTank, OpenPhish and Tranco, never used for training or any choice · no domain overlap with training';
  for(const row of d.failures){const item=document.createElement('div');item.className='failure';const code=document.createElement('code');code.textContent=row.url;const p=document.createElement('p');p.textContent=(Number(row.prediction)?'Flagged a legitimate link. ':'Missed a phishing-labelled link. ')+row.reason_hypothesis;item.append(code,p);$('failure-list').append(item);}
 }catch{}}
 evidence();

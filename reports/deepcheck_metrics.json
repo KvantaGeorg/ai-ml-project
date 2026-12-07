@@ -1,0 +1,51 @@
+{
+  "ensemble_version": "v5",
+  "rdap_status": {
+    "ok": 1373,
+    "no_rdap": 381,
+    "http_400": 356,
+    "not_found": 215,
+    "error": 73,
+    "http_502": 2
+  },
+  "unknown_age_by_label_fit": {
+    "legit": 0.24666666666666667,
+    "phishing": 0.5983333333333334
+  },
+  "rows": {
+    "fit": 693,
+    "eval": 670
+  },
+  "age_known_share_eval": 0.5583333333333333,
+  "weights": {
+    "ensemble_logit": 0.684,
+    "log_age_days": -0.68,
+    "age_lt_30d": 0.552,
+    "age_lt_1y": -0.866
+  },
+  "intercept": 4.804,
+  "eval_hostname_only": {
+    "f1": 0.7356948228882834,
+    "precision": 0.9183673469387755,
+    "recall": 0.6136363636363636,
+    "accuracy": 0.8552238805970149,
+    "false_positive_rate": 0.02666666666666667,
+    "roc_auc": 0.853,
+    "brier": 0.11501425889723152,
+    "ece": 0.014334663451815948
+  },
+  "eval_hostname_plus_age": {
+    "f1": 0.7760416666666666,
+    "precision": 0.9085365853658537,
+    "recall": 0.6772727272727272,
+    "accuracy": 0.8716417910447761,
+    "false_positive_rate": 0.03333333333333333,
+    "roc_auc": 0.9026969696969698,
+    "brier": 0.1005352365902167,
+    "ece": 0.02369621044044163
+  },
+  "median_age_days_eval": {
+    "phishing": 205.0,
+    "legit": 5318.999999999999
+  }
+}

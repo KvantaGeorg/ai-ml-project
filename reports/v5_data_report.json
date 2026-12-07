@@ -1,0 +1,95 @@
+{
+ "fresh_parts": {
+  "holdout": 10683,
+  "fresh_train": 7469,
+  "fresh_stack": 3204
+ },
+ "noise_dropped_legit": {
+  "gambling": 147
+ },
+ "noise_by_part": {
+  "holdout": 73,
+  "fresh_train": 50,
+  "fresh_stack": 24
+ },
+ "noise_examples": [
+  "21redcasino.org",
+  "betcoapps.com",
+  "realzzcasino.com",
+  "blitzcasino.net",
+  "5777bet1.com",
+  "1xbet.cm",
+  "sportingbet-casino.gr",
+  "712e.casino",
+  "machance-casino.com",
+  "pokerklas764.com",
+  "lotusbet365.com",
+  "mbcslot88.garden",
+  "megacasinoarena.nl",
+  "slotsobserverreviewdaily.co.uk",
+  "betss.com",
+  "quatro-casino.com",
+  "betway.co.mz",
+  "slots-royale.com",
+  "betpawa.cm",
+  "casino2vg.buzz",
+  "betwinwins.com",
+  "dingdongtogel-online.com",
+  "mezzo.bet",
+  "bzx.bet",
+  "grandpashabet9008.com"
+ ],
+ "synthetic": {
+  "syn_legit": 5367,
+  "syn_phish": 2214
+ },
+ "synthetic_test": {
+  "syn_test_phish": 999,
+  "syn_test_legit": 50
+ },
+ "train_brands": 56,
+ "test_brands": [
+  "epicgames",
+  "openai",
+  "roblox",
+  "seb",
+  "booking",
+  "dhl",
+  "fedex",
+  "github",
+  "airbnb",
+  "trustwallet",
+  "chatgpt",
+  "onedrive",
+  "wellsfargo",
+  "shopify",
+  "omniva",
+  "citadele",
+  "docusign",
+  "americanexpress",
+  "hsbc",
+  "sharepoint",
+  "aliexpress",
+  "tiktok",
+  "netflix",
+  "icloud",
+  "youtube"
+ ],
+ "synthetic_examples": [
+  "googlee-web.shop",
+  "royalmail-team.wqn2ro.help",
+  "goog1e-my.online",
+  "vited.shop",
+  "hotmai1-account.cn",
+  "support-ledger.xyz",
+  "lpexpre5s-auth.icu",
+  "chase.com.web-158koi2bf.link",
+  "yahoo-wallet-track.app",
+  "instagram-wallet-portal.click",
+  "secure-bin4nce.cn",
+  "royalmail.com.center-hjgotysu3.io",
+  "tw1tter-support.click",
+  "service-offic3365.app",
+  "santandzr.org"
+ ]
+}

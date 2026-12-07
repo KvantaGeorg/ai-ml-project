@@ -1,0 +1,17 @@
+{
+  "features": [
+    "ensemble_logit",
+    "log_age_days",
+    "age_lt_30d",
+    "age_lt_1y"
+  ],
+  "coef": [
+    0.6844988318388712,
+    -0.6796011956310024,
+    0.5516914005652406,
+    -0.8660006193943742
+  ],
+  "intercept": 4.8039978375425925,
+  "ensemble_version": "v5",
+  "fitted_on": "fresh_stack sample, only domains with a known RDAP registration date; apply only when the age is known"
+}

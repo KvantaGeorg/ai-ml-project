@@ -1,15 +1,15 @@
 {
-  "version": "v4",
+  "version": "v5",
   "features": [
     "CNN",
     "Transformer",
     "Logistic regression"
   ],
   "coef": [
-    0.22709507734960152,
-    0.4756493411987425,
-    0.14019703150262722
+    0.3362539075910385,
+    0.3783874840300094,
+    0.3570832110542452
   ],
-  "intercept": -0.7528472269251674,
-  "fitted_on": "restack on the calib half of the fresh set (split by domain, seed 0)"
+  "intercept": -0.035721714506291934,
+  "fitted_on": "fresh_stack (30% of the fresh calib half, split by domain)"
 }

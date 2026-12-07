@@ -7,7 +7,7 @@ const SCN = (() => {
     'glitch.me','repl.co','onrender.com','ngrok.io','ngrok-free.app','sharepoint.com','godaddysites.com','webflow.io'];
   const SECOND = new Set(['co','com','org','net','ac','gov','edu','or','ne','go','gob','mil','nic']);
   const enc = new TextEncoder();
-  const V = 'v4.1'; // bump on every model/data change: model files are cached for an hour
+  const V = 'v5'; // bump on every model/data change: model files are cached for an hour
   let models = null;
 
   function registrable(host) {
@@ -176,6 +176,9 @@ const SCN = (() => {
   const fmt = x => x < .001 ? '<0.1%' : (x * 100).toFixed(x < .1 ? 1 : 0) + '%';
   const ratio = r => r.legit < 1e-4 ? 'seen only in phishing hosts' : `${Math.min(99, Math.round(r.phish / r.legit))}× more common in phishing`;
 
+  // Brands that are also ordinary words: flagged only as homoglyphs or next to a phishing word (theledger.com is a newspaper).
+  const GENERIC = new Set(['apple','chase','steam','kraken','wise','booking','zoom','ledger','stripe','discord','blockchain',
+    'messenger','telegram','outlook','uber','ing','seb','bolt','wolt','disney','adobe']);
   function lookalike(info, host, known, S) {
     const tokens = host.split('.').slice(0, -1).join('.').split(/[.-]/).filter(t => t.length >= 3);
     const sld = info.domain.split('.')[0];
@@ -185,13 +188,15 @@ const SCN = (() => {
         if (t === b && sld === b)
           return { level: 'warn', title: `Brand name with a different ending: ${info.domain}`,
             detail: `The main site is ${official}. Companies often own country versions too, but attackers also register them. Check before you log in.` };
-        if (t === b || (b.length >= 5 && t.includes(b)))
-          return { level: 'bad', title: `Uses the brand name “${b}” in someone else’s domain`,
-            detail: `The real site is ${official}. This address belongs to ${info.domain}. Brand names in unrelated domains are a classic phishing trick.` };
         if (b.length >= 4 && t !== b && unHomo(t) === b)
           return { level: 'bad', title: `Looks like ${official}: “${t}” imitates “${b}”`,
             detail: 'Characters are swapped for lookalikes (for example 1 for l, 0 for o, rn for m). People read it as the brand, the browser does not.' };
-        if (b.length >= 6 && t.length >= 5 && osa(t, b) === 1)
+        const brandHit = GENERIC.has(b) ? (t === b && Object.keys(S.words).some(w => w.length >= 4 && host.includes(w))) : (t === b || (b.length >= 5 && t.includes(b)));
+        if (brandHit)
+          return { level: 'bad', title: `Uses the brand name “${b}” in someone else’s domain`,
+            detail: `The real site is ${official}. This address belongs to ${info.domain}. Brand names in unrelated domains are a classic phishing trick.` };
+        if (GENERIC.has(b)) continue;
+        if (b.length >= 6 && t.length >= 5 && osa(t, b) === 1 && (t.length >= b.length || t[0] === b[0]))
           return { level: 'bad', title: `One character away from ${official}: “${t}”`,
             detail: 'A one-letter typo of a well-known brand. Typosquatting domains are registered to catch people who misread or mistype.' };
       }
