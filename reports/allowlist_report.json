@@ -1,6 +1,77 @@
 {
   "top_n": 10000,
-  "domains": 9983,
+  "domains": 10234,
+  "regional": {
+    "tld": "lt",
+    "top": 300000,
+    "added": 251,
+    "from_tranco_top": 245,
+    "curated_found": 45,
+    "curated_not_in_tranco_1m": [
+      "medicinosbankas.lt",
+      "paysera.lt",
+      "siauliubankas.lt"
+    ],
+    "dropped": {
+      "in_phishing_data": [
+        "blogspot.lt",
+        "jw.lt",
+        "loca.lt",
+        "yn.lt"
+      ],
+      "gambling": [
+        "7bet.lt",
+        "loto.lt",
+        "olybet.lt"
+      ]
+    }
+  },
+  "no_subdomain_trust": {
+    "count": 243,
+    "from_phishing_data": 200,
+    "examples": [
+      "1drv.com",
+      "about.me",
+      "acm.org",
+      "activehosted.com",
+      "adnxs.com",
+      "adobe.com",
+      "airbridge.io",
+      "airtable.com",
+      "akamaiedge.net",
+      "akamaized.net",
+      "aliyuncs.com",
+      "amazonaws.com",
+      "app.link",
+      "appdomain.cloud",
+      "appspot.com",
+      "aptoide.com",
+      "arcgis.com",
+      "archive.org",
+      "asana.com",
+      "at.ua",
+      "awstrack.me",
+      "azioncdn.net",
+      "azure.com",
+      "azureedge.net",
+      "azurewebsites.net",
+      "b-cdn.net",
+      "backblazeb2.com",
+      "beehiiv.com",
+      "beget.tech",
+      "binance.com",
+      "bing.com",
+      "blogspot.ca",
+      "blogspot.co.uk",
+      "blogspot.com",
+      "blogspot.com.es",
+      "blogspot.de",
+      "blogspot.fr",
+      "bodis.com",
+      "booking.com",
+      "box.com"
+    ]
+  },
   "shorteners_excluded": [
     "bit.ly",
     "bitly.com",
@@ -22,14 +93,15 @@
   ],
   "phiusiil_test": {
     "phishing_allowlisted": 9,
-    "legit_allowlisted": 191,
+    "legit_allowlisted": 193,
     "rows": 34649
   },
   "fresh": {
     "phishing_allowlisted": 23,
-    "legit_allowlisted": 3555,
+    "legit_allowlisted": 3557,
     "legit_allowlisted_by_source": {
-      "tranco:top10k": 3555
+      "tranco:top10k": 3555,
+      "tranco:10k-100k": 2
     },
     "false_positives_fixed": 925,
     "ensemble_f1": 0.8236,

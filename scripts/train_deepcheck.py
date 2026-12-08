@@ -63,7 +63,7 @@ def main():
     print(json.dumps({k: out[k] for k in ['rows', 'age_known_share_eval', 'unknown_age_by_label_fit', 'weights', 'median_age_days_eval']}, indent=1))
     print(f"hostname only : F1 {a['f1']:.3f} AUC {a['roc_auc']:.3f} FPR {a['false_positive_rate']:.3f} recall {a['recall']:.3f} ECE {a['ece']:.3f}")
     print(f"+ domain age  : F1 {b['f1']:.3f} AUC {b['roc_auc']:.3f} FPR {b['false_positive_rate']:.3f} recall {b['recall']:.3f} ECE {b['ece']:.3f}")
-    json.dump({'features': FEATURES, 'coef': fused.coef_[0].tolist(), 'intercept': float(fused.intercept_[0]),
+    json.dump({'features': FEATURES, 'coef': fused.coef_[0].tolist(), 'intercept': float(fused.intercept_[0]), 'fit_phishing_share': float(ys.mean()),
                'ensemble_version': ens.get('version'), 'fitted_on': 'fresh_stack sample, only domains with a known RDAP registration date; apply only when the age is known'},
               open(ROOT / 'model/deepcheck.json', 'w'), indent=2)
     shutil.copy(ROOT / 'model/deepcheck.json', ROOT / 'scn/model/deepcheck.json')

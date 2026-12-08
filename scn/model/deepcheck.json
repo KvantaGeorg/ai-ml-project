@@ -6,12 +6,13 @@
     "age_lt_1y"
   ],
   "coef": [
-    0.6844988318388712,
-    -0.6796011956310024,
-    0.5516914005652406,
-    -0.8660006193943742
+    0.7095290415176949,
+    -0.6547095698359806,
+    0.42947428696297235,
+    -0.7824695367797196
   ],
-  "intercept": 4.8039978375425925,
-  "ensemble_version": "v5",
+  "intercept": 4.621185327355675,
+  "fit_phishing_share": 0.3477633477633478,
+  "ensemble_version": "v6",
   "fitted_on": "fresh_stack sample, only domains with a known RDAP registration date; apply only when the age is known"
 }

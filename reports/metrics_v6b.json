@@ -1,0 +1,384 @@
+{
+  "version": "v6b",
+  "subs": 16000,
+  "pair": true,
+  "training_rows": 117473,
+  "train_seconds": 608,
+  "weights": {
+    "CNN": 0.357,
+    "Transformer": 0.225,
+    "Logistic regression": 0.512
+  },
+  "history": {
+    "cnn": [
+      {
+        "epoch": 1,
+        "stack_log_loss": 0.3587477207183838,
+        "seconds": 59.8657751083374
+      },
+      {
+        "epoch": 2,
+        "stack_log_loss": 0.36594653129577637,
+        "seconds": 126.04196190834045
+      },
+      {
+        "epoch": 3,
+        "stack_log_loss": 0.3298121988773346,
+        "seconds": 195.58774590492249
+      },
+      {
+        "epoch": 4,
+        "stack_log_loss": 0.3311721384525299,
+        "seconds": 266.4830849170685
+      },
+      {
+        "epoch": 5,
+        "stack_log_loss": 0.3358120322227478,
+        "seconds": 338.1960039138794
+      }
+    ],
+    "transformer": [
+      {
+        "epoch": 1,
+        "stack_log_loss": 0.399639755487442,
+        "seconds": 33.93031072616577
+      },
+      {
+        "epoch": 2,
+        "stack_log_loss": 0.39417627453804016,
+        "seconds": 68.53002285957336
+      },
+      {
+        "epoch": 3,
+        "stack_log_loss": 0.36975744366645813,
+        "seconds": 103.16852283477783
+      },
+      {
+        "epoch": 4,
+        "stack_log_loss": 0.3601904809474945,
+        "seconds": 135.62234210968018
+      },
+      {
+        "epoch": 5,
+        "stack_log_loss": 0.3633700907230377,
+        "seconds": 168.1055989265442
+      },
+      {
+        "epoch": 6,
+        "stack_log_loss": 0.36192643642425537,
+        "seconds": 200.3354218006134
+      },
+      {
+        "epoch": 7,
+        "stack_log_loss": 0.369221955537796,
+        "seconds": 232.86620593070984
+      },
+      {
+        "epoch": 8,
+        "stack_log_loss": 0.37135428190231323,
+        "seconds": 265.459508895874
+      }
+    ]
+  },
+  "sets": {
+    "fresh_holdout": {
+      "rows": 10683,
+      "v5_ensemble": {
+        "f1": 0.8869547819127651,
+        "precision": 0.9533333333333334,
+        "recall": 0.8292181069958847,
+        "accuracy": 0.8942244687821773,
+        "false_positive_rate": 0.040659546561738806,
+        "roc_auc": 0.9392738970633335,
+        "brier": 0.08244995805916185,
+        "ece": 0.007999384762020532
+      },
+      "v6_ensemble": {
+        "f1": 0.8648322956416952,
+        "precision": 0.9336513443191674,
+        "recall": 0.8054620276842499,
+        "accuracy": 0.8740054291865581,
+        "false_positive_rate": 0.05733558178752108,
+        "roc_auc": 0.9277005546341212,
+        "brier": 0.09519916263049848,
+        "ece": 0.010848705269138555
+      },
+      "v6_CNN": {
+        "f1": 0.8505793450881612,
+        "precision": 0.9218169906093033,
+        "recall": 0.7895622895622896,
+        "accuracy": 0.861181316109707,
+        "false_positive_rate": 0.06707888326775342,
+        "roc_auc": 0.9158877934719544,
+        "brier": 0.10400304610467868,
+        "ece": 0.021450442072067036
+      },
+      "v6_Transformer": {
+        "f1": 0.8321900276441077,
+        "precision": 0.9192490386790318,
+        "recall": 0.7601945379723157,
+        "accuracy": 0.8465786764017598,
+        "false_positive_rate": 0.06689151208544127,
+        "roc_auc": 0.9020888487088808,
+        "brier": 0.1122304959107715,
+        "ece": 0.015782399248581
+      },
+      "v6_Logistic regression": {
+        "f1": 0.8542682926829268,
+        "precision": 0.9352469959946595,
+        "recall": 0.7861952861952862,
+        "accuracy": 0.8657680426846391,
+        "false_positive_rate": 0.054525014052838675,
+        "roc_auc": 0.9220119501176275,
+        "brier": 0.10019211291769196,
+        "ece": 0.027359996057619615
+      }
+    },
+    "phiusiil_test": {
+      "rows": 34649,
+      "v5_ensemble": {
+        "f1": 0.7786182551689359,
+        "precision": 0.9807325852212577,
+        "recall": 0.6455749128919861,
+        "accuracy": 0.8479609801148662,
+        "false_positive_rate": 0.008965958914232228,
+        "roc_auc": 0.906127582536549,
+        "brier": 0.11432232646282826,
+        "ece": 0.0626056005350084
+      },
+      "v6_ensemble": {
+        "f1": 0.7449354645696213,
+        "precision": 0.9631962864721485,
+        "recall": 0.6073170731707317,
+        "accuracy": 0.8277583768651332,
+        "false_positive_rate": 0.016404749002413913,
+        "roc_auc": 0.8800951060392773,
+        "brier": 0.12766302143126368,
+        "ece": 0.056075451074769064
+      },
+      "v6_CNN": {
+        "f1": 0.7265828181624387,
+        "precision": 0.9358594179022515,
+        "recall": 0.5937979094076655,
+        "accuracy": 0.81491529337066,
+        "false_positive_rate": 0.028769890142371544,
+        "roc_auc": 0.8542964818815846,
+        "brier": 0.13844320551145878,
+        "ece": 0.059149102890870345
+      },
+      "v6_Transformer": {
+        "f1": 0.6640400194785072,
+        "precision": 0.9103046486224057,
+        "recall": 0.5226480836236934,
+        "accuracy": 0.7809749199111086,
+        "false_positive_rate": 0.036405734272624266,
+        "roc_auc": 0.8222438224501885,
+        "brier": 0.15568806067364194,
+        "ece": 0.05306748189298382
+      },
+      "v6_Logistic regression": {
+        "f1": 0.6861535711093233,
+        "precision": 0.956630109670987,
+        "recall": 0.5349128919860627,
+        "accuracy": 0.7973390285433923,
+        "false_positive_rate": 0.017143701660180304,
+        "roc_auc": 0.8684684541024574,
+        "brier": 0.144794990527954,
+        "ece": 0.0955861588508877
+      }
+    },
+    "synthetic_unseen_brands": {
+      "rows": 1049,
+      "recall_phish_v5": 0.8038038038038038,
+      "recall_phish_v6": 0.8598598598598599,
+      "false_alarm_official_v5": 0.3,
+      "false_alarm_official_v6": 0.02
+    },
+    "legit_subdomains_test": {
+      "rows": 7923,
+      "label": 0,
+      "v5_flagged_at_0.3": 0.8178720181749337,
+      "v5_flagged_at_0.5": 0.658588918339013,
+      "v5_flagged_at_0.7": 0.47860658841347975,
+      "v6_flagged_at_0.3": 0.1806134040136312,
+      "v6_flagged_at_0.5": 0.0638646977155118,
+      "v6_flagged_at_0.7": 0.021204089360090876,
+      "v5_mean": 0.622354673261103,
+      "v6_mean": 0.1844467240026533,
+      "worst_v6": [
+        [
+          "t0.buffbuff.top",
+          0.987
+        ],
+        [
+          "t2.buffbuff.top",
+          0.984
+        ],
+        [
+          "t1.buffbuff.top",
+          0.982
+        ],
+        [
+          "fgi6hko.pinco53h.win",
+          0.979
+        ],
+        [
+          "p106a912.verticalrack.shop",
+          0.978
+        ],
+        [
+          "rdr2.todotttdk576.cfd",
+          0.974
+        ],
+        [
+          "iot-device-sa-east-1.h1pl86mg.meli-iot.systems",
+          0.974
+        ],
+        [
+          "csg2004.webmail.hinet.net",
+          0.971
+        ],
+        [
+          "if.webflow.services",
+          0.971
+        ],
+        [
+          "dapiab.aifvfjuf56juh.cfd",
+          0.961
+        ],
+        [
+          "onelive.mediax20b6v978.site",
+          0.951
+        ],
+        [
+          "secure-my-web.ezpay.world",
+          0.948
+        ]
+      ]
+    },
+    "temporal_new_phishing": {
+      "rows": 309,
+      "label": 1,
+      "v5_flagged_at_0.3": 0.9288025889967637,
+      "v5_flagged_at_0.5": 0.8964401294498382,
+      "v5_flagged_at_0.7": 0.8705501618122977,
+      "v6_flagged_at_0.3": 0.9255663430420712,
+      "v6_flagged_at_0.5": 0.8932038834951457,
+      "v6_flagged_at_0.7": 0.8381877022653722,
+      "v5_mean": 0.8947408785643252,
+      "v6_mean": 0.872565976476078,
+      "missed_examples_v6": [
+        [
+          "http://waapp.gripapps.com/",
+          0.083
+        ],
+        [
+          "https://oxgkr.com/?id=WK8jTKoEXiKlLDV4",
+          0.102
+        ],
+        [
+          "https://www.hsweekly.com/",
+          0.105
+        ],
+        [
+          "https://czyuema.com/?id=ravx5RLBK6aJo",
+          0.128
+        ],
+        [
+          "http://nila777.net/",
+          0.131
+        ],
+        [
+          "https://lejiane.com/faq/dpuz",
+          0.146
+        ],
+        [
+          "http://moringafamily.com/index.html",
+          0.169
+        ],
+        [
+          "https://mgmagaji.com/",
+          0.178
+        ],
+        [
+          "https://copilot-trials.cloudaipartner.com/",
+          0.183
+        ],
+        [
+          "https://haritrade.rs/",
+          0.185
+        ],
+        [
+          "https://threestarcrm.com/oct8/pui/boxMrenewal.php?rand=13InboxLightaspxn.1774256418&fid.4.1252899642&fid=1&fav.1&rand.13InboxLight.aspxn.1774256418&fid.1252899642&fid.1&fav.1&email=&.rand=13InboxLight.aspx?n=1774256418&fid=4#n=1252899642&fid=1&fav=1'%20%3E",
+          0.187
+        ],
+        [
+          "http://search-fmi.com/",
+          0.188
+        ]
+      ]
+    }
+  },
+  "thresholds_v6": {
+    "0.15": {
+      "recall": 0.9476243920688365,
+      "false_alarms": 0.502342139778902
+    },
+    "0.3": {
+      "recall": 0.8610175832398055,
+      "false_alarms": 0.16769720816938355
+    },
+    "0.5": {
+      "recall": 0.8054620276842499,
+      "false_alarms": 0.05733558178752108
+    },
+    "0.7": {
+      "recall": 0.7611298166853723,
+      "false_alarms": 0.02435825370058085
+    }
+  },
+  "holdout_reliability_v6": [
+    {
+      "band": "0-0.05",
+      "share": 0.051,
+      "predicted": 0.03,
+      "actual": 0.049
+    },
+    {
+      "band": "0.05-0.2",
+      "share": 0.325,
+      "predicted": 0.126,
+      "actual": 0.126
+    },
+    {
+      "band": "0.2-0.4",
+      "share": 0.161,
+      "predicted": 0.276,
+      "actual": 0.26
+    },
+    {
+      "band": "0.4-0.6",
+      "share": 0.053,
+      "predicted": 0.49,
+      "actual": 0.456
+    },
+    {
+      "band": "0.6-0.8",
+      "share": 0.033,
+      "predicted": 0.701,
+      "actual": 0.678
+    },
+    {
+      "band": "0.8-0.95",
+      "share": 0.042,
+      "predicted": 0.891,
+      "actual": 0.847
+    },
+    {
+      "band": "0.95-1",
+      "share": 0.334,
+      "predicted": 0.993,
+      "actual": 0.996
+    }
+  ]
+}

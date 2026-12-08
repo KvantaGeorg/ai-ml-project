@@ -1,0 +1,167 @@
+{
+ "features": [
+  "z",
+  "ranked",
+  "pop_bare",
+  "pop_sub",
+  "abused_sub",
+  "z_x_pop"
+ ],
+ "weights": {
+  "z": 1.107,
+  "ranked": -2.414,
+  "pop_bare": -0.588,
+  "pop_sub": 1.192,
+  "abused_sub": -0.112,
+  "z_x_pop": 0.286
+ },
+ "intercept": 0.497,
+ "fit_rows": 44346,
+ "fit_phishing_share": 0.3413452463945939,
+ "abused_domains": 361,
+ "sets": {
+  "phiusiil_test (fair for popularity)": {
+   "rows": 34649,
+   "A. models only": {
+    "f1": 0.745,
+    "recall": 0.607,
+    "false_alarms": 0.0164,
+    "auc": 0.88,
+    "ece": 0.056
+   },
+   "B. + known-domain rule": {
+    "f1": 0.745,
+    "recall": 0.607,
+    "false_alarms": 0.0163,
+    "auc": null,
+    "ece": null
+   },
+   "C. + subdomain trust rule": {
+    "f1": 0.745,
+    "recall": 0.607,
+    "false_alarms": 0.0163,
+    "auc": null,
+    "ece": null
+   },
+   "D. stage 2 (learned, no rules)": {
+    "f1": 0.747,
+    "recall": 0.63,
+    "false_alarms": 0.0403,
+    "auc": 0.873,
+    "ece": 0.026
+   },
+   "phishing_passed_by_rules_caught_by_stage2": 644,
+   "examples_caught": [
+    "t-mobile-sso.net",
+    "semanariolaprensa.com",
+    "turkiyedenalmanyayanakliyat.com",
+    "unblockme.us",
+    "fotografia360.agency",
+    "tcpw7mwm.dreamwp.com",
+    "att-5471.formaloo.net",
+    "nenlineasv.com",
+    "handyman.macleannsw.com",
+    "onedrivebusiness.com"
+   ],
+   "legit_blocked_by_stage2_not_rules": 504
+  },
+  "fresh_holdout (optimistic for popularity)": {
+   "rows": 10683,
+   "A. models only": {
+    "f1": 0.865,
+    "recall": 0.805,
+    "false_alarms": 0.0573,
+    "auc": 0.928,
+    "ece": 0.011
+   },
+   "B. + known-domain rule": {
+    "f1": 0.868,
+    "recall": 0.805,
+    "false_alarms": 0.0497,
+    "auc": null,
+    "ece": null
+   },
+   "C. + subdomain trust rule": {
+    "f1": 0.868,
+    "recall": 0.805,
+    "false_alarms": 0.0497,
+    "auc": null,
+    "ece": null
+   },
+   "D. stage 2 (learned, no rules)": {
+    "f1": 0.876,
+    "recall": 0.822,
+    "false_alarms": 0.0545,
+    "auc": 0.959,
+    "ece": 0.032
+   }
+  },
+  "legit_subdomains_test": {
+   "rows": 7923,
+   "A. models only": {
+    "flagged": 0.064
+   },
+   "B. + known-domain rule": {
+    "flagged": 0.064
+   },
+   "C. + subdomain trust rule": {
+    "flagged": 0.049
+   },
+   "D. stage 2 (learned, no rules)": {
+    "flagged": 0.024
+   }
+  },
+  "temporal_new_phishing": {
+   "rows": 313,
+   "A. models only": {
+    "caught": 0.895
+   },
+   "B. + known-domain rule": {
+    "caught": 0.895
+   },
+   "C. + subdomain trust rule": {
+    "caught": 0.895
+   },
+   "D. stage 2 (learned, no rules)": {
+    "caught": 0.895
+   }
+  },
+  "synthetic_unseen_brands": {
+   "rows": 1049,
+   "A. models only": {
+    "lookalikes_caught": 0.86,
+    "official_flagged": 0.02
+   },
+   "B. + known-domain rule": {
+    "lookalikes_caught": 0.86,
+    "official_flagged": 0.02
+   },
+   "C. + subdomain trust rule": {
+    "lookalikes_caught": 0.86,
+    "official_flagged": 0.0
+   },
+   "D. stage 2 (learned, no rules)": {
+    "lookalikes_caught": 0.895,
+    "official_flagged": 0.02
+   }
+  }
+ },
+ "thresholds": {
+  "0.15": {
+   "recall": 0.9532360643471754,
+   "false_alarms": 0.26138279932546377
+  },
+  "0.3": {
+   "recall": 0.8838383838383839,
+   "false_alarms": 0.12610080569608395
+  },
+  "0.5": {
+   "recall": 0.8215488215488216,
+   "false_alarms": 0.054525014052838675
+  },
+  "0.7": {
+   "recall": 0.7796483352038908,
+   "false_alarms": 0.02398351133595653
+  }
+ }
+}

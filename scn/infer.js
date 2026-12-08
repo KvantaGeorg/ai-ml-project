@@ -7,7 +7,7 @@ const SCN = (() => {
     'glitch.me','repl.co','onrender.com','ngrok.io','ngrok-free.app','sharepoint.com','godaddysites.com','webflow.io'];
   const SECOND = new Set(['co','com','org','net','ac','gov','edu','or','ne','go','gob','mil','nic']);
   const enc = new TextEncoder();
-  const V = 'v5'; // bump on every model/data change: model files are cached for an hour
+  const V = 'v6.9'; // bump on every model/data change: model files are cached for an hour
   let models = null;
 
   function registrable(host) {
@@ -133,12 +133,45 @@ const SCN = (() => {
     return models;
   }
 
-  // Known popular domains (Tranco top 10k, link shorteners removed). A product rule in front of the models:
+  // Stage 2: a learned second model (scripts/train_stage2.py) that replaced the hand-written known-domain rules.
+  // Inputs: the address score (z) plus how popular the registrable domain is (Tranco rank), whether the host is a
+  // subdomain of it, and whether phishing was seen on subdomains of it in training data. It learned that a popular
+  // bare domain is safer, but a subdomain of a popular platform (sites.google.com, *.wix.com) is riskier.
+  let popP = null;
+  function loadPop() {
+    if (!popP) popP = Promise.all(['popularity', 'stage2'].map(n => fetch(`model/${n}.json?v=${V}`).then(r => r.ok ? r.json() : null)))
+      .then(([p, m]) => {
+        if (!p || !m) return null;
+        const rank = new Map(p.top.map((d, i) => [d, i + 1]));
+        for (const [d, r] of Object.entries(p.extra)) rank.set(d, r);
+        return { rank, abused: new Set(p.abused), cap: p.cap_rank, m, pyPublic: p.py_public || [], pyPrivate: new Set(p.py_private || []) };
+      }).catch(() => null);
+    return popP;
+  }
+  function stage2(z, info, text, P) {
+    if (!P) return null;
+    const host = text.replace(/:\d+$/, ''), pp = P.pyPublic.find(s => info.domain === s || info.domain.endsWith('.' + s));
+    if (pp) info = { ...info, domain: pp };  // same registrable domain as in training (Python PSL snapshot)
+    else if (!info.is_ip) {  // and the private suffixes our short JS list lacks (dynamic DNS, cloud): longest match wins
+      const L = host.split('.');
+      for (let i = 1; i < L.length - 1; i++) if (P.pyPrivate.has(L.slice(i).join('.'))) { info = { ...info, domain: L.slice(i - 1).join('.') }; break; }
+    }
+    const r = info.is_ip ? null : P.rank.get(info.domain) || null;
+    const pop = r ? Math.min(1, Math.max(0, 1 - Math.log10(r) / Math.log10(P.cap))) : 0, sub = !info.is_ip && host !== info.domain ? 1 : 0;
+    const x = { z, ranked: r ? 1 : 0, pop_bare: pop * (1 - sub), pop_sub: pop * sub, abused_sub: (P.abused.has(info.domain) ? 1 : 0) * sub, z_x_pop: z * pop };
+    const parts = P.m.features.map((f, i) => P.m.coef[i] * x[f]);
+    const total = P.m.intercept + parts.reduce((a, b) => a + b, 0);
+    // effect of everything except the plain address score: how much popularity/platform moved the log-odds
+    const context = parts.reduce((a, b) => a + b, 0) - parts[P.m.features.indexOf('z')];
+    return { score: sigmoid(total), fit: P.m.fit_phishing_share, rank: r, sub: !!sub, abused: !!x.abused_sub, context, domain: info.domain };
+  }
+
+  // Known popular domains (Tranco top 10k + popular .lt domains, link shorteners removed). A product rule in front of the models:
   // hostname models flag bare brand domains (google.com) because brand names fill phishing hostnames.
   let allow = null;
   function loadAllow() {
     if (!allow) allow = fetch('model/allowlist.json?v=' + V).then(r => r.ok ? r.json() : { domains: [] })
-      .then(j => new Set(j.domains)).catch(() => new Set());
+      .then(j => { const s = new Set([...j.domains, ...(j.regional || [])]); s.regional = new Set(j.regional || []); s.noSub = new Set(j.no_subdomain_trust || []); return s; }).catch(() => new Set());
     return allow;
   }
 
@@ -180,7 +213,11 @@ const SCN = (() => {
   const GENERIC = new Set(['apple','chase','steam','kraken','wise','booking','zoom','ledger','stripe','discord','blockchain',
     'messenger','telegram','outlook','uber','ing','seb','bolt','wolt','disney','adobe']);
   function lookalike(info, host, known, S) {
-    const tokens = host.split('.').slice(0, -1).join('.').split(/[.-]/).filter(t => t.length >= 3);
+    // Only the part the owner chose: strip the public suffix (com, co.uk, and platform suffixes like github.io from the
+    // Public Suffix List), so alice.github.io is not "using the brand github".
+    const suffix = info.domain.split('.').slice(1).join('.');
+    const own = suffix && host.endsWith('.' + suffix) ? host.slice(0, -suffix.length - 1) : host.split('.').slice(0, -1).join('.');
+    const tokens = own.split(/[.-]/).filter(t => t.length >= 3);
     const sld = info.domain.split('.')[0];
     for (const [b, official] of Object.entries(S.brands)) {
       if (info.domain === official || (known.has(info.domain) && sld.includes(b))) continue;
@@ -210,8 +247,9 @@ const SCN = (() => {
     if (info.is_ip) out.push({ level: 'bad', title: 'The address is a raw IP number', detail: 'Real services almost always use a domain name.' });
     const look = info.is_ip ? null : lookalike(info, host, known, S);
     if (look) out.push(look);
-    if (isKnown) out.push({ level: 'good', title: 'Known popular domain', detail: `${info.domain} is in the Tranco top 10,000 most visited domains.` });
-    else if (!info.is_ip && known.has(info.domain) && host !== info.domain) out.push({ level: 'good', title: `Part of ${info.domain}, a known popular domain`, detail: 'Subdomains are run by the domain owner. Some big platforms still let users publish their own pages under them.' });
+    if (isKnown && host !== info.domain) out.push({ level: 'good', title: `Part of ${info.domain}, a known popular domain`, detail: `Subdomains are run by the domain owner, and we have never seen phishing on a subdomain of ${info.domain} in our phishing data.` });
+    else if (isKnown) out.push({ level: 'good', title: 'Known popular domain', detail: known.regional && known.regional.has(info.domain) ? `${info.domain} is a popular Lithuanian domain (Tranco top 300,000 or a checked list of Lithuanian services).` : `${info.domain} is in the Tranco top 10,000 most visited domains.` });
+    else if (!info.is_ip && known.has(info.domain) && host !== info.domain) out.push({ level: 'good', title: `Part of ${info.domain}, a known popular domain`, detail: `But ${info.domain} lets users publish their own pages or files under it, and phishing has been seen on its subdomains, so the models still decide.` });
     const tld = host.split('.').pop(), T = S.tlds[tld];
     if (T && T.phishing_share >= .75) out.push({ level: 'warn', title: `Top-level domain .${tld}`, detail: `${fmt(T.phishing_share)} of .${tld} hosts in our training data were phishing (${T.n.toLocaleString('en')} hosts). Cheap domains are popular with attackers.` });
     else if (T && T.phishing_share <= .2) out.push({ level: 'good', title: `Top-level domain .${tld}`, detail: `Only ${fmt(T.phishing_share)} of .${tld} hosts in our training data were phishing (${T.n.toLocaleString('en')} hosts).` });
@@ -233,20 +271,32 @@ const SCN = (() => {
     return out.sort((a, b) => order[a.level] - order[b.level]).slice(0, 6);
   }
 
+  function popularitySignal(st, info) {
+    info = { ...info, domain: st.domain };
+    const R = st.rank ? `#${st.rank.toLocaleString('en')} in the Tranco list of most visited sites` : '';
+    if (!st.rank) return [];
+    if (st.sub && (st.context > .3 || st.abused)) return [{ level: 'warn', title: `Subdomain of a big platform (${info.domain})`, detail: `${info.domain} is ${R}, but phishing is often published on subdomains of big platforms${st.abused ? ', and we have seen it on this one' : ''}. ${st.context > 0 ? 'The learned model raises the risk.' : 'The site is popular, but that does not make this page safe.'}` }];
+    if (st.context < -.3) return [{ level: 'good', title: st.sub ? `Part of ${info.domain}, a popular site` : 'Popular site', detail: `${info.domain} is ${R}. The learned model lowers the risk for that.` }];
+    return [{ level: 'good', title: `${info.domain} is ranked`, detail: `${R}. Here that barely changes the risk.` }];
+  }
+
   async function predict(raw, depth = 0) {
     const info = parse(raw);
     if (info.too_long) throw new Error('This URL exceeds the 256-byte model limit. No prediction was made.');
-    const [m, known, S] = await Promise.all([load(), loadAllow(), loadSignals()]);
+    const [m, known, S, P] = await Promise.all([load(), loadAllow(), loadSignals(), loadPop()]);
     const text = modelText(info.netloc), s = scoreText(text, m);
     const target = depth === 0 ? embeddedTarget(info.url) : null;
     let redirect = null;
     if (target) { try { redirect = await predict(target, 1); } catch (e) { redirect = { url: target, error: e.message }; } }
-    const u = new URL(info.url), bare = !info.is_ip && text === info.domain;
-    const isKnown = bare && !target && known.has(info.domain);
+    const u = new URL(info.url), bare = !info.is_ip && text === info.domain, st = stage2(s.logit, info, text, P);
+    // Subdomain trust: only for known domains where no phishing was ever seen on a subdomain (no_subdomain_trust).
+    const sub = !info.is_ip && !bare && !target && known.has(info.domain) && !(known.noSub && known.noSub.has(info.domain));
+    const isKnown = (bare && !target && known.has(info.domain)) || sub;
     return { url: info.url, host: info.host, domain: info.domain, is_ip: info.is_ip, too_long: false, model_text: text,
       cnn_score: s.cnn, transformer_score: s.transformer, baseline_score: s.baseline, ensemble_score: s.ensemble,
-      known: isKnown ? ((u.pathname === '/' && !u.search) ? 'known' : 'known_path') : null, redirect,
-      signals: signals(info, text, known, isKnown, S, s.ensemble),
+      known: isKnown ? (sub ? 'known_sub' : (u.pathname === '/' && !u.search) ? 'known' : 'known_path') : null, redirect,
+      stage2: st, stage2_score: st ? st.score : null,
+      signals: st ? popularitySignal(st, info).concat(signals(info, text, known, false, S, s.ensemble).filter(x => !/known popular domain/.test(x.title))).slice(0, 6) : signals(info, text, known, isKnown, S, s.ensemble),
       explanation: explain(text, m, s.logit) };
   }
   return { parse, predict, load, embeddedTarget };

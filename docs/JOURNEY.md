@@ -231,3 +231,192 @@ Median age: phishing 205 days, legitimate 14.6 years. This subset is harder than
 links that survive in RDAP, often older hacked domains. Shown after Deep check as
 "Risk with domain age: 78% → 97% (registered 12 days ago)". Skipped for known domains and redirects.
 Small sample. It is a demonstration that the second layer can learn, not a final model.
+
+## v6 (8–10 Dec, branch `v6`; v5 stays live on scn.qntm.lt as the fallback)
+Plan by Bohdan: hard negatives + fresh feeds, real-world (low-prevalence) metrics, clearer verdicts, non-URL QR codes.
+Rules: never touch the fresh holdout, dedupe all new data by registrable domain, model freeze 9 Dec 20:00.
+GitHub check: nothing new on `main`; the only other remote branch (`data/iam-preparation`) is an unrelated IAM
+handwriting project, so nothing was pulled.
+
+### Feed snapshots for a temporal test
+`scripts/snapshot_feeds.py --tag am|pm` saves PhishTank + OpenPhish with a timestamp to
+`data/raw/snapshots/<date>_<tag>/`. First snapshot: 42k PhishTank lines, 300 OpenPhish; 210 + 300 URLs are new
+since the 7 Dec download. Phishing that appears **after** training is the honest "future" test.
+
+### Legitimate subdomains (hard negatives)
+Problem: in the fresh data 26% of phishing hosts have a subdomain, 0% of legitimate ones (Tranco lists bare
+domains). The model can learn "subdomain = phishing".
+crt.sh (planned source) answered with HTTP 502 / timeouts, so `scripts/collect_legit_subdomains.py` uses Tranco's
+"top 1M including subdomains" list instead. Filters, in order: real subdomain only → no shared platforms where
+anyone can create a subdomain (cloud, site builders, dynamic DNS) → no domain from the fresh holdout or PhiUSIIL
+test → no domain seen in any phishing feed → main domain must be in the normal Tranco top 200k → no gambling →
+looks human-facing (≤ 50 chars, ≤ 4 labels, no label > 20 chars, ≤ 30% digits) → max 8 per domain.
+Result: **40,000 subdomains from 23,772 sites** (`api.`, `app.`, `login.`, `secure.`, `portal.`, `moodle.`…).
+The first version had DNS/ad-infrastructure noise and wildcard spam; the popularity and human-facing filters fixed most of it.
+
+### Real-world metrics (prevalence)
+`scripts/prevalence_metrics.py`. The holdout is 50% phishing; real scans are mostly safe. With π = 3% phishing:
+| Threshold | Recall | Precision | False alarms per 1000 scans | Caught / missed per 1000 |
+|---|---|---|---|---|
+| 0.3 | 87% | 19% | 111 | 26 / 4 |
+| 0.5 | 83% | 39% | 39 | 25 / 5 |
+| 0.7 | 79% | 57% | 18 | 24 / 6 |
+(π = 1%: precision 17% at 0.5; π = 5%: 52%.) A 4% false-alarm rate sounds small, but when phishing is rare,
+most red verdicts are false alarms. This is the main reason for the known-domain rule and the deep check.
+
+**v5 on the 40k legitimate subdomains: 66% flagged at 0.5** (mean score 0.62). This confirms the shortcut and is the
+baseline v6 has to beat.
+
+**Prior shift check:** the ensemble was fitted on 51% phishing, so its probability means "if half the links were
+phishing". Adding log(π/(1−π)) − logit(0.51) to the logit (−3.5 for π = 3%) restates it for real life. Checked
+on the holdout re-weighted to 3% phishing: ECE 0.002 (predicted vs actual matches in every band).
+A raw 0.5 becomes 3%, 0.9 becomes 21%, 0.99 becomes 75%.
+
+### App: real-life chance instead of the 50/50 test score (prior shift)
+The big number on the result screen is now the **real-life chance of phishing**, assuming 3 in 100 scanned links
+are phishing: logit + log(0.03/0.97) − logit(0.51). The raw score is still shown in small text as "Test score X%
+(on our 50/50 test set)" and still moves the bar. Red/amber/green decisions keep the same raw thresholds, so the
+verdicts do not change; only the number and its explanation do. The text compares to the usual rate:
+"…about 43 in 100 links that score like this are phishing — 14× the usual rate."
+| Link | Test score | Real-life chance |
+|---|---|---|
+| ktu.edu | 1% | < 0.1% |
+| moodle.usherbrooke.ca | 20% | 0.8% |
+| menu.restaurant-vilnius.lt (made up) | 80% | 10% |
+| paypa1-secure-login.com | 96% | 43% |
+| login-microsoftonline-auth.xyz | 97% | 52% |
+Why: on a 50/50 test set 96% sounds certain, but in real life even a strong warning is right only about half the
+time. This is the honest number. The deep-check "chance with domain age" is shifted the same way (that model
+was fitted on 35% phishing; `fit_phishing_share` is now saved in deepcheck.json). Strict-mode info now says
+"per 1,000 scans with 30 phishing links: about 26 caught, 111 false alarms". Disclaimer: misses about 1 phishing
+link in 6, warns on about 4 in 100 safe sites. Script/CSS URLs versioned `?v=v6` so phones get the new code.
+Note: the made-up restaurant subdomain getting red is the subdomain shortcut that the v6 training data targets.
+
+### v6: retrained with real subdomains (8 Dec)
+`scripts/train_v6.py`: v5 training data + legitimate subdomains, same architectures, same fresh_stack for epoch
+choice and the ensemble (so the probability and the app's prior shift keep their meaning). Subdomains are split by
+main domain: 80% for training, **20% (7,923, other sites) as a test**. Temporal test: 309 phishing domains first
+reported after our 7 Dec download and seen nowhere in training (from the feed snapshot).
+
+Two runs:
+- **v6 (all 32k subdomains):** the shortcut flipped. Almost all new legitimate examples had a subdomain, so bare
+  domains started to look suspicious: holdout false alarms 4.1% → 6.2%. Not used.
+- **v6b = v6 used now (16k subdomains + the bare main domain of each, 27.6k rows):** pairing makes "has a subdomain"
+  carry no signal among legitimate sites.
+
+| | v5 | v6 |
+|---|---|---|
+| **Real subdomains flagged (unseen sites)** | **66%** | **6.4%** |
+| Official brand domains flagged | 30% | 2% |
+| Lookalikes of unseen brands caught | 80% | **86%** |
+| New phishing after training (temporal, recall) | 89.6% | 89.3% |
+| Fresh holdout F1 / AUC / false alarms | 0.887 / 0.939 / 4.1% | 0.865 / 0.928 / 5.7% |
+| Holdout, bare hosts only: F1 / AUC | 0.861 / 0.925 | 0.861 / **0.929** |
+| PhiUSIIL test F1 | 0.779 | 0.745 |
+
+**Why the holdout looks worse:** the holdout has the same bias: 23% of its phishing has a subdomain, 0% of its
+legitimate sites do. v5 catches 95% of subdomain phishing there simply because "subdomain = phishing" is always
+right in that set. On bare hosts only (where the shortcut cannot help) v6 is equal (F1) or better (AUC). In real
+life the shortcut costs 66% false alarms on real subdomains. PhiUSIIL has the same collection bias.
+So the holdout is no longer a fair final judge on its own: we report it together with the subdomain test.
+
+The learned deep check was refitted on v6 logits (same RDAP data): hostname only AUC 0.841 → + age 0.890.
+(This subset comes from the biased holdout, so it is lower than with v5.)
+JS vs PyTorch parity on 534 links: max difference < 1e-5. App: model files `?v=v6`, table shows v5 and v6 with a
+new "Real subdomains flagged" column. Backups: model/v5/ (v5), model/v6b/ (v6), model/v6/ (the rejected run).
+
+In the app: menu.restaurant-vilnius.lt red → amber (36% test score), pay.manopaslaugos.lt red → green (19%),
+phishing examples stay red (97–99%). Still open: swedbank.lt gets amber (47%), because it is not in the Tranco
+top 10k → a Lithuanian allowlist is next.
+
+### Lithuanian allowlist (8 Dec)
+Problem: the known-domain rule used only the global Tranco top 10k, which has just 10 .lt domains
+(swedbank.lt is #21,672), so swedbank.lt got amber (47% test score). We demo and test in Lithuania.
+`scripts/build_allowlist.py` now adds a regional list:
+- .lt domains in the Tranco top 300k (245 new), plus a hand-checked list of key Lithuanian services (banks, post,
+  shops, telecoms, state portals, universities), each of which must also be in the Tranco top 1M (45 of 48 are;
+  medicinosbankas.lt, paysera.lt and siauliubankas.lt are not and were left out);
+- dropped if the domain appears in any phishing data we have (PhiUSIIL, fresh feeds, snapshots): blogspot.lt, jw.lt,
+  **loca.lt** (localtunnel, a tunnelling service phishers use) and yn.lt; and gambling: 7bet.lt, loto.lt, olybet.lt.
+Result: **251 Lithuanian domains** added. Same rule as before: only the bare domain is trusted, links that carry
+another address are scored by their destination. No new phishing row in our data is allowlisted.
+In the app: swedbank.lt, seb.lt, epaslaugos.lt, lrt.lt → green "Known site"; swedbank-lt.verify-id.top (89%),
+swedbank.lt.login-secure.com and a Google redirect to the fake stay red. ib.swedbank.lt (a subdomain) is still
+amber (2.5% real-life chance), because subdomains are not trusted by the rule.
+
+### Subdomain trust for known sites (8 Dec)
+A subdomain of a known domain (ib.swedbank.lt, moodle.ktu.edu, login.microsoftonline.com) now counts as known,
+except for **243 domains in `no_subdomain_trust`**: 200 where our phishing data contains phishing on a subdomain
+(google.com via Sites/Forms 5,640 rows, weebly.com, adobe.com, godaddysites.com, sharepoint.com, office.com…)
+plus shared hosting/cloud platforms. Their subdomains still go to the models (sites.google.com/… 49% → red,
+mysite.weebly.com 55% → red). Data-driven: the rule is "trust only where we have never seen abuse".
+Known issue: alice.github.io is shown as "imitates a brand" (github): the lookalike check, not the models.
+
+## From rules to learning (8 Dec, afternoon)
+Question from the team: does SCN work because of the models or because of hand-written rules? Two answers:
+an **ablation** that measures every rule, and a **learned stage 2** that replaces the known-domain rules.
+
+### Learned stage 2: popularity as a feature, not a rule
+`scripts/train_stage2.py`. The rules encoded knowledge the address text cannot carry (is the site popular? is it a
+platform where anyone can publish?). Stage 2 is a small logistic regression that gets this knowledge as features:
+the v6 address score z, `ranked` (registrable domain in the Tranco top 100k, or .lt in the top 300k), popularity
+for a bare domain, popularity for a subdomain, "phishing seen on subdomains of this domain in TRAINING data", and z × popularity.
+
+**Leak found and avoided:** in our fresh data 100% of legitimate rows come from Tranco and 95% of phishing does
+not, so "is ranked" alone would separate them and show fake 99% scores. In PhiUSIIL the ranked shares are similar
+(legit 33%, phishing 31%; in the top 100k phishing is even more common, 27% vs 10%: phishing hides on big
+platforms). So stage 2 is fitted on PhiUSIIL val (never used by v6) + fresh_stack + 4k legitimate subdomains
+that v6 did not see, with old and fresh data weighted 50/50. The fair test for popularity is PhiUSIIL test.
+
+Iterations:
+1. With a plain "has subdomain" feature, stage 2 relearned the PhiUSIIL shortcut (+1.6): real subdomains flagged
+   10.7%. Removed: the address score already sees the subdomain.
+2. Split popularity into bare vs subdomain: the model learned by itself that **a popular bare domain is safer
+   (−0.6) but a subdomain of a popular platform is riskier (+1.2)**: sites.google.com, *.wix.com. This is
+   exactly what the hand rules said, now as learned weights.
+3. Weighted old/fresh data 50/50 and added z × popularity.
+
+### Ablation (threshold 0.5)
+| | A. models only | B. + known-domain rule | C. + subdomain trust | **D. stage 2, learned, no rules** |
+|---|---|---|---|---|
+| PhiUSIIL test F1 / recall / false alarms (fair) | 0.745 / 61% / 1.6% | 0.745 / 61% / 1.6% | 0.745 / 61% / 1.6% | 0.747 / **63%** / 4.0% |
+| Fresh holdout F1 / false alarms (optimistic) | 0.865 / 5.7% | 0.868 / 5.0% | 0.868 / 5.0% | **0.876** / 5.5% |
+| Real subdomains flagged | 6.4% | 6.4% | 4.9% | **2.4%** |
+| New phishing after training caught | 89.5% | 89.5% | 89.5% | 89.5% |
+| Lookalikes of unseen brands caught | 86% | 86% | 86% | **89.5%** |
+| Official brand domains flagged | 2% | 2% | 0% | 2% |
+What this says: **most of the work is done by the models** (A). The rules change little on the test sets: they
+matter for the demo cases (bare brand domains, .lt banks). Stage 2 matches the rules without any hand-written
+trust list and is better on subdomains and lookalikes; its cost is more false alarms on old PhiUSIIL data.
+The lookalike detector (Why panel) stays as an explainable detector next to the models.
+
+### In the app
+- Verdict = stage 2 probability (calibrated on the 50/50 fresh holdout, ECE 0.03, so the real-life prior shift
+  still applies). No allowlist decides anything any more; the chip says "Popular site" when the learned model
+  lowered the risk because of popularity, and the Why panel explains it ("swedbank.lt is #21,672 in Tranco. The
+  learned model lowers the risk for that." / "Subdomain of a big platform (google.com)… phishing is often published
+  on subdomains of big platforms").
+- JS vs Python parity for stage 2: our JS registrable-domain function treats weebly.com, sharepoint.com,
+  godaddysites.com and 000webhostapp.com as private suffixes, the Python PSL snapshot does not. Stage 2 in the
+  browser now uses the Python view for these four, so features match (max difference 7e-7 on the spot check).
+- Lookalike fix: brand words inside a public suffix no longer count (alice.github.io is not "using the brand github").
+
+### Non-web QR codes (scn/payload.js)
+QR codes that are not links are no longer rejected. The app shows exactly what the code would do, plus the scam
+that typically uses that type. These are facts, not predictions:
+- **SEPA payment (EPC "BCD")**: recipient, IBAN, amount, reference; **IBAN checksum is verified** (mod 97) →
+  invalid IBAN is red ("this account number cannot exist"). Valid → amber "check who gets the money" (fake parking
+  meter and invoice stickers).
+- Wi-Fi (warns on open networks), phone, SMS (paid subscriptions), e-mail, crypto payment (red: irreversible),
+  2FA setup codes (amber: account linking scams), contact cards, locations, javascript:/data: links (red).
+- Text with a link inside: the link is checked and the text shown.
+
+### Automatic deep check and short links
+Deep check now starts by itself for link shorteners, links that forward to another address, and unsure scores
+(30–70%). Shorteners (bit.ly, qrco.de, me-qr.com…) get amber "Short link" because the address says nothing.
+When deep check finds that a link ends on a **different site**, the app scores that destination and re-renders the
+verdict: bit.ly/… → swedbank-lt.verify-id.top → 96%, "Imitates a brand".
+Full stage 2 parity (600 random links from PhiUSIIL test and the fresh holdout): 0 errors, **0 flipped decisions**,
+max difference 5e-4 (one very long IPFS host; model weights are rounded to 6 digits in the web export).
+A second PSL mismatch was found and fixed first: dynamic-DNS/cloud suffixes that Python knows as private
+(kamoguva.home-webserver.de) but the short JS list does not; 1,230 such suffixes are now shipped for stage 2.

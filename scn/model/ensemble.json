@@ -1,15 +1,16 @@
 {
-  "version": "v5",
+  "version": "v6",
   "features": [
     "CNN",
     "Transformer",
     "Logistic regression"
   ],
   "coef": [
-    0.3362539075910385,
-    0.3783874840300094,
-    0.3570832110542452
+    0.35730923664608405,
+    0.22549458161879227,
+    0.5118942758763685
   ],
-  "intercept": -0.035721714506291934,
-  "fitted_on": "fresh_stack (30% of the fresh calib half, split by domain)"
+  "intercept": 0.2649342746882266,
+  "fitted_on": "fresh_stack (30% of the fresh calib half, split by domain)",
+  "fit_phishing_share": 0.5099875156054932
 }

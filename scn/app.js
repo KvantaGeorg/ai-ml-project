@@ -12,6 +12,9 @@ async function deepCheck(){const b=$('deep-button');b.disabled=true;b.textConten
   sm.hidden=false;sm.className='deep-summary '+(nb?'bad':nw?'':'ok');sm.textContent=nb||nw?`${nb+nw} of ${n} checks found problems`+(nb?` (${nb} serious)`:'')+'.':`No problems found in ${n} checks.`;
   b.textContent=nb?'Warning signs found':'Deep check done';
   fuseAge(d.checks.find(c=>c.id==='age'));
+  const rc=d.checks.find(c=>c.id==='redirects'),fin=rc&&rc.chain&&rc.chain.length>1?rc.chain.at(-1).url:null;
+  if(fin&&lastData&&!lastData.redirect){try{const dest=await SCN.predict(fin,1);if(dest.domain!==lastData.domain){lastData.redirect=dest;render(lastData);$('deep-dest').hidden=false;
+    $('deep-dest').textContent=`This link really ends at ${dest.host}. The verdict above now scores that destination.`;}}catch{}}
  }catch(e){const li=document.createElement('li');li.className='st-unknown';li.textContent=e.message||'Deep check failed.';list.append(li);b.disabled=false;b.textContent='Try deep check again';}}
 const $=id=>document.getElementById(id);
 let stream=null, timer=null, generation=0, facing='environment', requestNumber=0;
@@ -73,44 +76,66 @@ async function tick(ticket){
   timer=setTimeout(()=>tick(ticket),40);
 }
 let lastData=null,deepModel=null;
-fetch('model/deepcheck.json?v=v5').then(r=>r.ok?r.json():null).then(j=>deepModel=j).catch(()=>{});
+fetch('model/deepcheck.json?v=v6').then(r=>r.ok?r.json():null).then(j=>deepModel=j).catch(()=>{});
 // Learned deep check: hostname ensemble + domain age (RDAP), fitted on fresh data where the age is known.
 function fuseAge(age){const el=$('deep-fused');el.hidden=true;const d=lastData;
   if(!deepModel||!d||d.known||d.redirect||!age||age.days==null)return;
   const p=Math.min(1-1e-6,Math.max(1e-6,d.ensemble_score)),z=Math.log(p/(1-p)),x=[z,Math.log1p(age.days),age.days<30?1:0,age.days<365?1:0];
-  const q=1/(1+Math.exp(-(deepModel.intercept+x.reduce((s,v,i)=>s+v*deepModel.coef[i],0))));const pc=v=>v>=.995?'>99%':v<.005?'<1%':Math.round(v*100)+'%';
+  const q=1/(1+Math.exp(-(deepModel.intercept+x.reduce((s,v,i)=>s+v*deepModel.coef[i],0))));
   const when=age.days<365?age.days+' days':(age.days/365).toFixed(1)+' years';
   el.hidden=false;el.className='deep-fused '+(q>=.7?'bad':q>=.3?'mid':'ok');
-  el.textContent=`Risk with domain age: ${pc(d.ensemble_score)} → ${pc(q)} (domain registered ${when} ago). A second model, trained on fresh data, combines the address score with the domain's age.`;}
+  el.textContent=`Chance with domain age: ${rpct(real(d.ensemble_score))} → ${rpct(real(q,deepModel.fit_phishing_share||.35))} (domain registered ${when} ago). A second model, trained on fresh data, combines the address score with the domain's age.`;}
 const STRICT={off:{amber:.3,red:.7},on:{amber:.15,red:.5}};
+// Link shorteners and QR-code redirect services: their domain says nothing about where the link goes (same list as
+// scripts/build_allowlist.py). They get amber and an automatic deep check that follows the redirect.
+const SHORT=new Set(['bit.ly','tinyurl.com','t.co','goo.gl','ow.ly','is.gd','buff.ly','rebrand.ly','cutt.ly','shorturl.at','tiny.cc','rb.gy','t.ly','s.id','lnkd.in','qrco.de','bitly.com','v.gd','shorte.st','adf.ly','bl.ink','short.io','tiny.one','urlz.fr','clck.ru','u.to','linktr.ee','me-qr.com','qr-code-generator.com','go.link','surl.li','urlr.me','dub.sh','ln.run','qrcode-monkey.com','qr.io','l.ead.me','page.link','app.link']);
+let lastV=null;
+// Prior shift. The ensemble was fitted on a test set where 51% of links were phishing, so its raw score answers
+// "if half of all links were phishing". Real scans are mostly safe: we assume 3 in 100 (PI). Adding
+// logit(PI) - logit(FIT) restates the score for real life (checked on the holdout re-weighted to 3%: ECE 0.002,
+// reports/prevalence_v5.json; v6 is calibrated on the same fresh_stack). The shift is monotone, so the colour decisions keep using the raw thresholds above.
+const PI=.03,FIT=.51,lgt=p=>Math.log(p/(1-p)),sgm=z=>1/(1+Math.exp(-z));
+const real=(p,fit=FIT)=>sgm(lgt(Math.min(1-1e-6,Math.max(1e-6,p)))+lgt(PI)-lgt(fit));
+const rpct=q=>q>=.995?'>99%':q<.001?'<0.1%':q<.1?(Math.round(q*1000)/10)+'%':Math.round(q*100)+'%';
+function realText(q){const n=q<.1?`about ${Math.max(1,Math.round(q*1000))} in 1,000`:`about ${Math.round(q*100)} in 100`,x=q/PI;
+  return `If about 3 in 100 links people scan are phishing, then ${n} links that score like this are phishing`+
+    (x>=2?` — ${x>=10?Math.round(x):x.toFixed(1)}× the usual rate.`:x<=.5?` — ${x<=.1?'less than a tenth of':'about '+(x<=.2?'a fifth':x<=.4?'a third':'half')+' of'} the usual rate.`:', close to the usual rate.');}
 function render(data){
   const pct=p=>p>=.995?'>99%':p<.005?'<1%':Math.round(p*100)+'%';
-  const r=data.redirect, shown=r&&!r.error?r:data, known=r?r.known:data.known;
+  const r=data.redirect, shown=r&&!r.error?r:data, st=shown.stage2_score!=null&&!(r&&r.error);
+  // With the learned stage 2 there is no hand-written known-domain rule: popularity is one of its inputs.
+  // Its probability is calibrated on the same 50/50 fresh holdout as the ensemble (ECE ~0.03), so thresholds and the prior shift still apply.
+  const known=st?null:(r?r.known:data.known);
   const sig=shown.signals||[], bad=!known&&sig.some(x=>x.level==='bad');
-  const v=known?.03:(r&&r.error?null:shown.ensemble_score), T=$('strict-mode').checked?STRICT.on:STRICT.off;
+  const v=known?.03:(r&&r.error?null:st?shown.stage2_score:shown.ensemble_score), T=$('strict-mode').checked?STRICT.on:STRICT.off;
+  const popular=st&&shown.stage2.rank&&shown.stage2.context<-.3;
   let level=v==null?'amber':(v>=T.red||bad)?'red':v>=T.amber?'amber':'green';
   if(r&&!r.known&&level==='green')level='amber';
+  const short=!r&&SHORT.has(data.domain);if(short&&level==='green')level='amber';lastV=short?null:v;
   if(known&&!bad)level='green';
   const ACT={red:['✕','Do not enter passwords or card details here'],amber:['!','Not sure. Check the address yourself before you continue'],green:['✓','No clear warning signs']};
   let why;
-  if(r)why=`This link passes through ${data.domain} and forwards to ${r.error?r.url:r.host}. Trusted sites are often used as a disguise, so the destination is what we score.`;
-  else if(known)why=`${data.domain} is a known popular domain (Tranco top 10,000).`+(data.known==='known_path'?' Pages on big platforms can still be user-uploaded, so use Deep check if in doubt.':'');
+  if(short)why=`${data.domain} is a link shortener: the address hides where it really goes. Deep check follows it and scores the destination.`;
+  else if(r)why=`This link passes through ${data.domain} and forwards to ${r.error?r.url:r.host}. Trusted sites are often used as a disguise, so the destination is what we score.`;
+  else if(known)why=(data.known==='known_sub'?`${data.host.replace(/^www\./,'')} belongs to ${data.domain}, a known popular domain (Tranco top 10,000 or popular in Lithuania).`:`${data.domain} is a known popular domain (Tranco top 10,000 or popular in Lithuania).`)+(data.known==='known_path'?' Pages on big platforms can still be user-uploaded, so use Deep check if in doubt.':'');
   else if(bad&&v<T.red)why='The models are not sure, but the address imitates a known brand.';
+  else if(level==='green'&&popular)why=`${shown.domain} is a popular site (#${shown.stage2.rank.toLocaleString('en')} in Tranco) and the address looks normal.`;
+  else if(level!=='green'&&st&&shown.stage2.sub&&(shown.stage2.context>.3||shown.stage2.abused))why=`${shown.domain} is a big platform where anyone can publish pages under its name. This page is not checked by the platform.`;
   else if(level==='red')why='The address looks like typical phishing.';
   else if(level==='amber')why='Some signs point to phishing, some do not.';
   else why='The address does not look like typical phishing. That does not prove the site is safe.';
   $('action').className='action '+level;$('action-icon').textContent=ACT[level][0];$('action-text').textContent=ACT[level][1];$('verdict').textContent=why;
   $('result-url').textContent=data.url;$('result-domain').textContent=data.domain;
-  $('ensemble-score').textContent=known?'<5%':v==null?'—':pct(v);
-  const chip=known?['low','Known site']:bad?['high','Imitates a brand']:level==='red'?['high','High risk']:level==='amber'?['mid','Uncertain']:['low','Low risk'];
+  $('ensemble-score').textContent=known?'<0.1%':v==null?'—':rpct(real(v));
+  const chip=short?['mid','Short link']:known?['low','Known site']:bad?['high','Imitates a brand']:level==='green'&&popular?['low','Popular site']:bad?['high','Imitates a brand']:level==='red'?['high','High risk']:level==='amber'?['mid','Uncertain']:['low','Low risk'];
   $('risk-level').className='risk-chip '+chip[0];$('risk-level').textContent=chip[1];
   $('risk-bar').hidden=v==null;$('risk-bar').style.left=(Math.max(1,Math.min(99,(v??.5)*100)))+'%';
-  $('score-meaning').textContent=known?'In our test data, fewer than 5 in 100 links on known popular domains were phishing.':v==null?'The destination could not be scored.':
-    `Of 100 links that scored like this in our tests, about ${Math.max(1,Math.min(99,Math.round(v*100)))} were phishing.`+(bad&&v<T.red?' The models alone are not alarmed, but the lookalike check is: that is why the warning is red.':'');
+  $('score-meaning').textContent=known?'Phishing on known popular domains is very rare: in our tests fewer than 5 in 100 of them were phishing even when half of all test links were.':v==null?'The destination could not be scored.':
+    realText(real(v))+(bad&&v<T.red?' The models alone are not alarmed, but the lookalike check is: that is why the warning is red.':'');
   const ms=[shown.cnn_score,shown.transformer_score,shown.baseline_score].filter(x=>x!=null),k=ms.filter(x=>x>=.5).length;
-  $('agreement').textContent=known?`Known-domain rule applied. The models alone would say ${pct(data.ensemble_score)}.`:!ms.length?'':
+  $('agreement').textContent=known?`Known-domain rule applied. The models alone would give a test score of ${pct(data.ensemble_score)}.`:!ms.length?'':
     k===ms.length?`All ${ms.length} models see a phishing pattern.`:k===0?`All ${ms.length} models agree: no phishing pattern.`:`The models disagree (${k} of ${ms.length} see phishing). Be more careful.`;
-  $('ensemble-note').textContent=(r&&!r.error?`Score of the destination ${r.host}. `:'')+($('strict-mode').checked?'Strict mode: warns earlier, more false alarms.':'Calibrated ensemble of three models.');
+  $('ensemble-note').textContent=(r&&!r.error?`Score of the destination ${r.host}. `:'')+(v!=null&&!known?`Test score ${pct(v)} (on our 50/50 test set). `:'')+($('strict-mode').checked?'Strict mode: warns earlier, more false alarms.':st?'Three models read the address; a learned second stage adds how popular the site is.':'Calibrated ensemble of three models.');
   $('cnn-score').textContent=shown.cnn_score!=null?shown.cnn_score.toFixed(2):'—';$('transformer-score').textContent=shown.transformer_score!=null?shown.transformer_score.toFixed(2):'—';$('baseline-score').textContent=shown.baseline_score!=null?shown.baseline_score.toFixed(2):'—';
   const ul=$('why-list');ul.replaceChildren();$('why-list').parentElement.hidden=!sig.length;
   sig.forEach((x,i)=>{const li=document.createElement('li');li.className=x.level;if(i>=3)li.hidden=true;const b=document.createElement('b');b.textContent=x.level==='good'?'✓':x.level==='bad'?'✕':'!';
@@ -120,14 +145,28 @@ function render(data){
 }
 $('why-more').onclick=()=>{$('why-list').querySelectorAll('li[hidden]').forEach(li=>li.hidden=false);$('why-more').hidden=true;};
 $('strict-mode').checked=localStorage.getItem('scn-strict')==='1';
-function strictInfo(){const t=window.SCN_EVIDENCE?.v5?.thresholds_v5;if(!t)return;const on=$('strict-mode').checked,a=t[on?'0.15':'0.3'];
-  $('strict-info').textContent=`${on?'Strict':'Normal'} mode warns on ${Math.round(a.recall*100)}% of phishing links and on ${Math.round(a.false_alarms*100)}% of normal sites in our held-out test.`;}
+function strictInfo(){const t=window.SCN_EVIDENCE?.stage2?.thresholds||window.SCN_EVIDENCE?.v6?.thresholds_v6;if(!t)return;const on=$('strict-mode').checked,a=t[on?'0.15':'0.3'];
+  $('strict-info').textContent=`${on?'Strict':'Normal'} mode warns on ${Math.round(a.recall*100)}% of phishing links and on ${Math.round(a.false_alarms*100)}% of normal sites in our held-out test. Per 1,000 scans with 30 phishing links: about ${Math.round(30*a.recall)} caught, ${Math.round(970*a.false_alarms)} false alarms.`;}
 $('strict-mode').onchange=()=>{localStorage.setItem('scn-strict',$('strict-mode').checked?'1':'0');strictInfo();if(lastData)render(lastData);};
+function renderPayload(P){
+  const ACT={red:'✕',amber:'!',green:'✓'};$('result').classList.add('payload-mode');
+  $('action').className='action '+P.level;$('action-icon').textContent=ACT[P.level];$('action-text').textContent=P.title;$('verdict').textContent=P.detail;
+  $('domain-label').textContent='WHAT THIS QR CODE DOES';$('result-domain').textContent=P.type;$('url-label').textContent='RAW CONTENT · NOTHING WAS OPENED';
+  const dl=$('payload');dl.replaceChildren();for(const [k,v] of P.fields){const dt=document.createElement('dt');dt.textContent=k;const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);}dl.hidden=false;
+}
 async function check(url){
   const request=++requestNumber; status('Checking the address…');$('result').hidden=true;
+  const P=typeof SCNPayload!=='undefined'?SCNPayload.classify(url):null,raw=url;
+  $('result').classList.remove('payload-mode');$('payload').hidden=true;$('text-note').hidden=true;$('domain-label').textContent='ACTUAL DOMAIN';$('url-label').textContent='FULL ADDRESS · NOT OPENED';
+  if(P&&!P.url){lastData=null;renderPayload(P);$('result-url').textContent=raw;status('');$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});return;}
+  if(P&&P.url)url=P.url;
   try{
     const data=await SCN.predict(url);if(request!==requestNumber)return;
     lastData=data;render(data);
+    $('deep-dest').hidden=true;$('deep-auto').hidden=true;
+    const auto=SHORT.has(data.domain)?'it is a short link':data.redirect?'the link forwards to another address':lastV!=null&&lastV>=.3&&lastV<.7?'the models are unsure':null;
+    if(auto){$('deep-auto').hidden=false;$('deep-auto').textContent=`Deep check started automatically because ${auto}.`;setTimeout(deepCheck,0);}
+    if(P&&P.url){$('text-note').hidden=false;$('text-note').textContent='The QR code contains text with this link inside: “'+raw.slice(0,160)+(raw.length>160?'…':'')+'”. Only the link was checked.';}
     lastURL=data.url;$('deep-list').replaceChildren();$('deep-summary').hidden=true;$('deep-fused').hidden=true;$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
     status('');$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){if(request===requestNumber)status(e.message||'Could not check this link.');}
@@ -166,10 +205,12 @@ $('phone-button').onclick=async()=>{
 };
 $('close-phone').onclick=()=>$('phone-dialog').close();
 $('copy-link').onclick=async()=>{try{await navigator.clipboard.writeText(phoneURL);$('phone-message').textContent='Link copied.';}catch{$('phone-message').textContent=phoneURL;}};
-async function evidence(){try{const r=await fetch('model/evidence.json?v=v5');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4,v5=d.v5.sets;window.SCN_EVIDENCE=d;strictInfo();
+async function evidence(){try{const r=await fetch('model/evidence.json?v=v6');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4,v5=d.v5.sets,v6=d.v6.sets,sub=v6.legit_subdomains_test;window.SCN_EVIDENCE=d;strictInfo();
  const body=$('mtable').querySelector('tbody');const f=x=>x.toFixed(3);
- const rows=[...['CNN','Transformer','Logistic regression'].map(n=>[n+' (v5)',v5.phiusiil_test['v5_'+n],v5.fresh_holdout['v5_'+n]]),['Ensemble v3 (calibrated on PhiUSIIL)',v4.phiusiil_test.v3,v4.holdout.v3],['Ensemble v4 (re-calibrated on fresh data)',v4.phiusiil_test.v4,v4.holdout.v4],['Ensemble v5 (retrained with fresh data + lookalikes) · used here',v5.phiusiil_test.v5_ensemble,v5.fresh_holdout.v5_ensemble]];
- for(const [n,t,h] of rows){const tr=document.createElement('tr');if(n.includes('used here'))tr.className='best';for(const x of [n,f(t.f1),f(h.f1),f(h.roc_auc),(h.false_positive_rate*100).toFixed(1)+'%']){const td=document.createElement('td');td.textContent=x;tr.append(td);}body.append(tr);}
+ const rows=[...['CNN','Transformer','Logistic regression'].map(n=>[n+' (v6)',v6.phiusiil_test['v6_'+n],v6.fresh_holdout['v6_'+n]]),['Ensemble v3 (calibrated on PhiUSIIL)',v4.phiusiil_test.v3,v4.holdout.v3],['Ensemble v4 (re-calibrated on fresh data)',v4.phiusiil_test.v4,v4.holdout.v4],['Ensemble v5 (retrained with fresh data + lookalikes)',v5.phiusiil_test.v5_ensemble,v5.fresh_holdout.v5_ensemble,sub['v5_flagged_at_0.5']],['Ensemble v6 (+ real subdomains of popular sites)',v6.phiusiil_test.v6_ensemble,v6.fresh_holdout.v6_ensemble,sub['v6_flagged_at_0.5']]];
+ const s2=d.stage2&&d.stage2.sets,D='D. stage 2 (learned, no rules)';
+ if(s2){const ph=s2['phiusiil_test (fair for popularity)'][D],ho=s2['fresh_holdout (optimistic for popularity)'][D];rows.push(['v6 + learned stage 2 (popularity as a feature, no hand rules) · used here',{f1:ph.f1},{f1:ho.f1,roc_auc:ho.auc,false_positive_rate:ho.false_alarms},s2.legit_subdomains_test[D].flagged]);}
+ for(const [n,t,h,sf] of rows){const tr=document.createElement('tr');if(n.includes('used here'))tr.className='best';for(const x of [n,f(t.f1),f(h.f1),f(h.roc_auc),(h.false_positive_rate*100).toFixed(1)+'%',sf==null?'—':(sf*100).toFixed(0)+'%']){const td=document.createElement('td');td.textContent=x;tr.append(td);}body.append(tr);}
  $('sample-count').textContent=v3.test.rows.toLocaleString()+' old test URLs · fresh: '+v4.split.holdout_rows.toLocaleString()+' held-out URLs from PhishTank, OpenPhish and Tranco, never used for training or any choice · no domain overlap with training';
  for(const row of d.failures){const item=document.createElement('div');item.className='failure';const code=document.createElement('code');code.textContent=row.url;const p=document.createElement('p');p.textContent=(Number(row.prediction)?'Flagged a legitimate link. ':'Missed a phishing-labelled link. ')+row.reason_hypothesis;item.append(code,p);$('failure-list').append(item);}
 }catch{}}

@@ -1,0 +1,23 @@
+{
+  "features": [
+    "z",
+    "ranked",
+    "pop_bare",
+    "pop_sub",
+    "abused_sub",
+    "z_x_pop"
+  ],
+  "coef": [
+    1.1072955714559485,
+    -2.4137597659939924,
+    -0.5878328035017392,
+    1.1921329968580312,
+    -0.1121652920597264,
+    0.286452929020358
+  ],
+  "intercept": 0.49686589994274194,
+  "cap_rank": 300000,
+  "fit_phishing_share": 0.3413452463945939,
+  "ensemble_version": "v6",
+  "fitted_on": "PhiUSIIL val (half the weight) + fresh_stack + 4k legitimate subdomains unused by v6 (other half)"
+}

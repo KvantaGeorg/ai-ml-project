@@ -51,11 +51,14 @@ def main():
     (OUT / 'model/baseline.json').write_text(json.dumps(export_baseline(), separators=(',', ':'), ensure_ascii=False))
     (OUT / 'model/transformer.json').write_text(json.dumps(export_transformer(), separators=(',', ':')))
     shutil.copy(ROOT / 'model/ensemble.json', OUT / 'model/ensemble.json')
+    shutil.copy(ROOT / 'model/stage2.json', OUT / 'model/stage2.json')
     if (ROOT / 'model/deepcheck.json').exists(): shutil.copy(ROOT / 'model/deepcheck.json', OUT / 'model/deepcheck.json')
     evidence = {'metrics': json.loads((ROOT / 'reports/metrics.json').read_text()),
                 'v3': json.loads((ROOT / 'reports/metrics_v3.json').read_text()),
                 'v4': json.loads((ROOT / 'reports/metrics_v4.json').read_text()),
                 'v5': json.loads((ROOT / 'reports/metrics_v5.json').read_text()),
+                'v6': json.loads((ROOT / 'reports/metrics_v6.json').read_text()),
+                'stage2': json.loads((ROOT / 'reports/stage2_ablation.json').read_text()),
                 'deepcheck': json.loads((ROOT / 'reports/deepcheck_metrics.json').read_text()),
                 'failures': list(csv.DictReader((ROOT / 'reports/five_failures.csv').open()))}
     (OUT / 'model/evidence.json').write_text(json.dumps(evidence, indent=1))
