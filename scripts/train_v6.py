@@ -55,6 +55,8 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--phiusiil', type=int, default=60000); ap.add_argument('--oversample', type=int, default=3)
     ap.add_argument('--subs', type=int, default=0, help='max subdomains in training (0 = all)')
     ap.add_argument('--pair', action='store_true', help='also add the bare main domain of each training subdomain as legitimate')
+    ap.add_argument('--extra-phish', default='', help='csv of new phishing to add to training (v7: first feed snapshot)')
+    ap.add_argument('--extra-oversample', type=int, default=2)
     ap.add_argument('--tag', default='v6'); ap.add_argument('--promote', action='store_true'); a = ap.parse_args()
     global OUT; OUT = ROOT / 'model' / a.tag
     random.seed(42); np.random.seed(42); torch.set_num_threads(8); OUT.mkdir(exist_ok=True)
@@ -69,7 +71,9 @@ def main():
     if a.pair:  # so that "has a subdomain" alone carries no signal among legitimate sites
         bare = pd.DataFrame({'url': 'https://' + sub_train.domain.drop_duplicates(), 'label': 0})
         sub_train = pd.concat([sub_train[['url', 'label']], bare], ignore_index=True)
-    train = pd.concat([phi[['url', 'label']]] + [ftrain[['url', 'label']]] * a.oversample + [synth[['url', 'label']], sub_train[['url', 'label']]], ignore_index=True)
+    extra = pd.read_csv(a.extra_phish)[['url', 'label', 'domain']] if a.extra_phish else pd.DataFrame(columns=['url', 'label', 'domain'])
+    train = pd.concat([phi[['url', 'label']]] + [ftrain[['url', 'label']]] * a.oversample + [synth[['url', 'label']], sub_train[['url', 'label']]]
+                      + [extra[['url', 'label']]] * a.extra_oversample, ignore_index=True)
     train = train.sample(frac=1, random_state=42)
     urls, y = train.url.tolist(), train.label.values
     print('training rows', len(train), 'phishing share', y.mean().round(3), '| subdomains train/test', len(sub_train), len(sub_test), flush=True)
@@ -95,7 +99,7 @@ def main():
               open(OUT / 'ensemble.json', 'w'), indent=2)
 
     hold = parts[parts.part == 'holdout']; test = pd.read_csv(P / 'test.csv'); syn = pd.read_csv(P / 'v5_synthetic_test.csv')
-    seen = set(parts.domain) | set(subs.domain) | set(phi.url.map(lambda u: dom(u.split('/')[2].split(':')[0].lower()) if '://' in u else dom(u)))
+    seen = set(parts.domain) | set(subs.domain) | set(extra.domain) | set(phi.url.map(lambda u: dom(u.split('/')[2].split(':')[0].lower()) if '://' in u else dom(u)))
     temporal = temporal_set(seen)
     v5 = json.load(open(ROOT / 'model/ensemble.json')); old = load()
     sets = {'fresh_holdout': hold, 'phiusiil_test': test, 'synthetic_unseen_brands': syn, 'legit_subdomains_test': sub_test, 'temporal_new_phishing': temporal}

@@ -1,0 +1,30 @@
+{
+ "tranco_pool_scored": 60000,
+ "v6_false_alarm_rate_in_pool": 0.0681,
+ "hard_negatives": 4087,
+ "easy_negatives": 4087,
+ "hard_examples": [
+  "68f82797bfbea7353c504803.click",
+  "1xlite-368592.top",
+  "888338666.xyz",
+  "ijwc72co2013j84fnwo8df203nrfncwd.website",
+  "90253343.xyz",
+  "354763883.xyz",
+  "1xlite-130003.top",
+  "xn--l3cg7a8a0cwa3f.website",
+  "g1386590346.co",
+  "462153342.xyz",
+  "pg6994698.bio",
+  "306085092.xyz",
+  "j43qxaq1uikw8e7.icu",
+  "g10696554090.co",
+  "abccfztjk67d.top",
+  "qqq888.top",
+  "150333.xyz",
+  "93keyifliseyirler6547468.shop",
+  "gx-games-54rg78cw-allalt1.click",
+  "775909832.xyz"
+ ],
+ "new_phishing_domains_from_am_snapshot": 2078,
+ "of_which_also_in_pm": 1878
+}

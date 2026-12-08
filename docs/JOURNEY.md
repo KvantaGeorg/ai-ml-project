@@ -420,3 +420,42 @@ Full stage 2 parity (600 random links from PhiUSIIL test and the fresh holdout):
 max difference 5e-4 (one very long IPFS host; model weights are rounded to 6 digits in the web export).
 A second PSL mismatch was found and fixed first: dynamic-DNS/cloud suffixes that Python knows as private
 (kamoguva.home-webserver.de) but the short JS list does not; 1,230 such suffixes are now shipped for stage 2.
+
+### v6 in production (9 Dec)
+`v6` fast-forwarded into `main` (a157599) and pushed; Vercel deployed it to scn.qntm.lt (app.js?v=v6.9,
+stage2.json and popularity.json served, deep-check API answering). v5 remains in git history as the fallback.
+
+### Second feed snapshot and temporal test (9 Dec)
+`snapshot_feeds.py --tag pm` → data/raw/snapshots/2026-12-08_pm (42k PhishTank lines, 300 OpenPhish).
+Phishing domains reported after our 7 Dec download and never seen in training (one link per domain), caught at 0.5:
+| | v5 | v6 | v6 + stage 2 (live) |
+|---|---|---|---|
+| All new (679 domains) | 91.0% | 89.7% | 90.6% |
+| Only new in the second snapshot (358) | 91.9% | 89.7% | **91.9%** |
+"Tomorrow's phishing" is caught about as well as the holdout: the models did not just memorise the training feeds.
+v6 gives up ~1 point here for far fewer false alarms on real subdomains (66% → 2.4% with stage 2).
+
+## v7 experiment: more data (9 Dec) — not promoted
+`scripts/build_v7_data.py` + `train_v6.py --phiusiil 120000 --extra-phish data/processed/v7_new_phish.csv --tag v7`.
+**Hard negatives from Tranco were dropped.** Idea: take popular sites (Tranco 10k–300k) that v6 flags and train on
+them as legitimate. v6 flagged 6.8% of 60k such domains, but looking at them, most are junk:
+`1xlite-368592.top` (betting mirror), `888338666.xyz`, `polototo60.site`, `2stdeals-billionsale.icu`. Even after a
+filter, the majority looked like spam/malicious infrastructure. Tranco measures traffic, not safety, so these
+labels are wrong: v6 is mostly RIGHT on them. Lesson for the defence: part of our "false alarms" on Tranco-based
+test sets are label noise, not model errors.
+What v7 did add: 2,078 phishing domains from the first feed snapshot (×2) and 120k instead of 60k PhiUSIIL rows
+(181,629 training rows). The second snapshot stayed out: temporal test = 360 domains first seen there.
+| | v6 (live) | v7 |
+|---|---|---|
+| Fresh holdout F1 / AUC / false alarms | 0.865 / 0.928 / 5.7% | 0.864 / 0.927 / **5.3%** |
+| PhiUSIIL test AUC / false alarms | 0.880 / 1.6% | **0.898 / 0.9%** |
+| Lookalikes of unseen brands caught | **86%** | 82% |
+| Real subdomains flagged | 6.4% | 6.7% |
+| New phishing (second snapshot) caught | 89.7% | 88.9% |
+No clear win: more data of the same kind has reached a plateau for these model sizes. v6 stays live.
+The next real gains need different information (see the improvement list), not more of the same rows.
+
+### UI (9 Dec)
+- The score now shows how stage 2 built it, in log-odds: "start +0.5, address text −0.1 (barely changes the risk),
+  site popularity −2.5 (lowers it)" for swedbank.lt; "+3.9 address text" for sites.google.com/…swedbank-login.
+- All model files (incl. popularity and stage 2) start downloading at page load, not at the first scan.

@@ -7,7 +7,7 @@ const SCN = (() => {
     'glitch.me','repl.co','onrender.com','ngrok.io','ngrok-free.app','sharepoint.com','godaddysites.com','webflow.io'];
   const SECOND = new Set(['co','com','org','net','ac','gov','edu','or','ne','go','gob','mil','nic']);
   const enc = new TextEncoder();
-  const V = 'v6.9'; // bump on every model/data change: model files are cached for an hour
+  const V = 'v6.10'; // bump on every model/data change: model files are cached for an hour
   let models = null;
 
   function registrable(host) {
@@ -163,7 +163,7 @@ const SCN = (() => {
     const total = P.m.intercept + parts.reduce((a, b) => a + b, 0);
     // effect of everything except the plain address score: how much popularity/platform moved the log-odds
     const context = parts.reduce((a, b) => a + b, 0) - parts[P.m.features.indexOf('z')];
-    return { score: sigmoid(total), fit: P.m.fit_phishing_share, rank: r, sub: !!sub, abused: !!x.abused_sub, context, domain: info.domain };
+    return { score: sigmoid(total), fit: P.m.fit_phishing_share, rank: r, sub: !!sub, abused: !!x.abused_sub, context, text: parts[P.m.features.indexOf('z')], base: P.m.intercept, domain: info.domain };
   }
 
   // Known popular domains (Tranco top 10k + popular .lt domains, link shorteners removed). A product rule in front of the models:
@@ -299,6 +299,8 @@ const SCN = (() => {
       signals: st ? popularitySignal(st, info).concat(signals(info, text, known, false, S, s.ensemble).filter(x => !/known popular domain/.test(x.title))).slice(0, 6) : signals(info, text, known, isKnown, S, s.ensemble),
       explanation: explain(text, m, s.logit) };
   }
-  return { parse, predict, load, embeddedTarget };
+  // start every download at page load, not at the first scan
+  const warm = () => Promise.all([load(), loadAllow(), loadSignals(), loadPop()]);
+  return { parse, predict, load, warm, embeddedTarget };
 })();
 if (typeof module !== 'undefined') module.exports = SCN;

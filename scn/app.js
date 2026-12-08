@@ -135,6 +135,9 @@ function render(data){
   const ms=[shown.cnn_score,shown.transformer_score,shown.baseline_score].filter(x=>x!=null),k=ms.filter(x=>x>=.5).length;
   $('agreement').textContent=known?`Known-domain rule applied. The models alone would give a test score of ${pct(data.ensemble_score)}.`:!ms.length?'':
     k===ms.length?`All ${ms.length} models see a phishing pattern.`:k===0?`All ${ms.length} models agree: no phishing pattern.`:`The models disagree (${k} of ${ms.length} see phishing). Be more careful.`;
+  const s2=$('s2-parts');s2.hidden=!st||known;
+  if(st&&!known){const f=x=>(x>=0?'+':'−')+Math.abs(x).toFixed(1),w=x=>Math.abs(x)<.3?'barely changes':x>0?'raises':'lowers';const S=shown.stage2;
+    s2.textContent=`How the score was built (log-odds): start ${f(S.base)}, address text ${f(S.text)} (${w(S.text)} the risk), site popularity ${f(S.context)} (${w(S.context)} it).`;}
   $('ensemble-note').textContent=(r&&!r.error?`Score of the destination ${r.host}. `:'')+(v!=null&&!known?`Test score ${pct(v)} (on our 50/50 test set). `:'')+($('strict-mode').checked?'Strict mode: warns earlier, more false alarms.':st?'Three models read the address; a learned second stage adds how popular the site is.':'Calibrated ensemble of three models.');
   $('cnn-score').textContent=shown.cnn_score!=null?shown.cnn_score.toFixed(2):'—';$('transformer-score').textContent=shown.transformer_score!=null?shown.transformer_score.toFixed(2):'—';$('baseline-score').textContent=shown.baseline_score!=null?shown.baseline_score.toFixed(2):'—';
   const ul=$('why-list');ul.replaceChildren();$('why-list').parentElement.hidden=!sig.length;
@@ -217,5 +220,5 @@ async function evidence(){try{const r=await fetch('model/evidence.json?v=v6');if
 evidence();
 $('deep-button').onclick=deepCheck;
 
-SCN.load().catch(()=>status('Model files could not be loaded. Refresh the page.'));
+SCN.warm().catch(()=>status('Model files could not be loaded. Refresh the page.'));
 if(new URLSearchParams(location.search).has('scan'))status('Tap Scan QR code to start the camera.');
