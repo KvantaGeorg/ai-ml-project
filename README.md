@@ -1,45 +1,32 @@
-# LinkLens
+# SCN · scan before you open
 
-Scan a QR code before opening its link. A student ML project with a trained CNN and a logistic regression baseline.
+Scan a QR code and see where it leads before you open it. Live: **https://scn.qntm.lt**
 
-## Run
+- Reads the link inside the QR code and scores the address with three models (byte CNN, byte Transformer, TF-IDF
+  logistic regression) and a learned second stage (site popularity, brand imitation). All of it runs in the browser.
+- Deep check (server): phishing feeds, domain age, HTTPS certificate, redirect chain.
+- Non-link QR codes (Wi-Fi, SEPA payment, phone, SMS, crypto) are explained instead of scored.
 
-Python 3.12 recommended.
+Fresh 2026 holdout: F1 0.875, ROC AUC 0.959, 5.4% false alarms; 90% of phishing reported after training is caught.
+Details and limits: [model card](docs/MODEL_CARD.md) · [project journey](docs/JOURNEY.md) · [where it fails](https://scn.qntm.lt/errors).
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python -m uvicorn server:app --host 127.0.0.1 --port 8502 --no-access-log
-```
-
-Open http://localhost:8502. On this Mac you can also double-click `run.command`.
-
-## Phone camera
-
-Open the app over HTTPS on your phone, tap **Scan QR code**, and allow camera access. The rear camera is preferred. QR decoding runs on the device; only the decoded URL is sent to the model. Photo upload and camera switching are available as fallbacks.
-
-For a temporary demo, run `cloudflared tunnel --url http://localhost:8502`. Set `LINKLENS_PUBLIC_URL` before starting the server, or put the generated HTTPS URL in `.public-url` (git-ignored). **Open on phone** displays its QR code. The temporary link works only while the host and tunnel are running; this is not permanent hosting.
-
-## Models and evidence
-
-Models classify hostnames, not page content. Scores are not safety probabilities. Historical-dataset bias and ordinary-subdomain false alarms remain. [Training, evaluation and limitations](docs/training.md).
-
-The original Streamlit research interface remains available with `streamlit run app.py`.
-
-## Design and dependencies
-
-Visual reference: the team's QNTM business site. QR decoder: jsQR (Apache-2.0); font: Geist (SIL OFL). Licenses are bundled under `web/vendor` and `web/fonts`.
-
-[Dataset: PhiUSIIL, UCI, CC BY 4.0](https://archive.ics.uci.edu/dataset/967/phiusil+phishing+url+dataset).
-
-## SCN (static web version)
-
-`scn/` is a static build: the CNN and baseline run in the browser (plain JavaScript, scores match Python to 1e-5). No server or external API.
+## Run locally
 
 ```bash
-.venv/bin/python scripts/export_web.py          # rebuild scn/model/*.json after retraining
-python3 -m http.server 8766 --directory scn     # http://localhost:8766
+python3 -m http.server 8766 --directory scn    # http://localhost:8766
 ```
 
-Deploy: Vercel project with root directory `scn`, framework "Other", no build command.
+## Retrain and test
+
+```bash
+pip install -r requirements-lock.txt
+bash scripts/rebuild_all.sh                    # needs the raw data in data/raw (not in git)
+node --test scn/tests/*.test.js                # security, QR parser, browser = Python
+```
+
+Deploy: Vercel, root directory `scn`, no build step.
+
+Data: [PhiUSIIL](https://archive.ics.uci.edu/dataset/967/phiusil+phishing+url+dataset) (CC BY 4.0), PhishTank, OpenPhish, Tranco.
+QR decoder jsQR (Apache-2.0), font Geist (OFL).
+
+Team: [@KvantaGeorg](https://github.com/KvantaGeorg), [@Bohdan-Shablii](https://github.com/Bohdan-Shablii), [@Maksym7M](https://github.com/Maksym7M).
