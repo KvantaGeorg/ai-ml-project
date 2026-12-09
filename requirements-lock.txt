@@ -12,7 +12,7 @@ fonttools==4.69.1
 fsspec==2026.9.0
 h11==0.16.0
 httpcore==1.0.9
-httpx==0.29.0
+httpx==0.28.1
 idna==3.21
 iniconfig==2.3.1
 itsdangerous==2.2.0

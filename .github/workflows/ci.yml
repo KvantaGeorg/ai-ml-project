@@ -25,5 +25,5 @@ jobs:
         with:
           python-version: '3.12'
           cache: pip
-      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt pytest
-      - run: pytest -q tests/test_core.py tests/test_server.py
+      - run: pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements.txt pytest==9.2.0 httpx==0.28.1
+      - run: python -m pytest -q tests/test_core.py tests/test_server.py
