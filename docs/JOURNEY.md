@@ -555,3 +555,11 @@ Two questions had no measured answer: "is it just a popularity list?" and "do yo
   which fails the gate. A third weighting was tried once and was worse; we stopped there, because tuning weights by
   looking at test sets is exactly what the holdout rule forbids. The candidate is reported, not promoted.
 - The evidence section of the site now marks the fresh columns as optimistic and shows both tables.
+
+### Page clean-up and the 18-second film (9 Dec)
+- "How it works" now has the promo film next to the three steps. It is muted, loops, starts only when it is on
+  screen and pauses when it leaves (IntersectionObserver); nothing is downloaded before that (`preload="none"`, poster
+  image). 1.0 MB at 720p without the audio track. A pause button is there; with "reduce motion" it does not autoplay.
+- "The model" section shows only the current model: three models, all together, + stage 2. The v3/v4/v5 history rows,
+  the old calibration picture and stale texts ("60,000 hostnames", "built on the day of the defence") are gone; the
+  history stays in this file. The five wrong examples moved to a link to the "Where it fails" page. v6.15.

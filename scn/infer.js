@@ -7,7 +7,7 @@ const SCN = (() => {
     'glitch.me','repl.co','onrender.com','ngrok.io','ngrok-free.app','sharepoint.com','godaddysites.com','webflow.io'];
   const SECOND = new Set(['co','com','org','net','ac','gov','edu','or','ne','go','gob','mil','nic']);
   const enc = new TextEncoder();
-  const V = 'v6.14'; // bump on every model/data change: model files are cached for an hour
+  const V = 'v6.15'; // bump on every model/data change: model files are cached for an hour
   let models = null;
 
   function registrable(host) {

@@ -1,6 +1,6 @@
 'use strict';
 (async () => {
-  const E = await (await fetch('model/errors.json?v=v6.14')).json();
+  const E = await (await fetch('model/errors.json?v=v6.15')).json();
   const el = (t, txt, cls) => { const e = document.createElement(t); if (txt != null) e.textContent = txt; if (cls) e.className = cls; return e; };
   const card = (title, obj) => { const d = el('div', null, 'evidence-card'); d.append(el('strong', title));
     const ul = el('ul'); for (const [k, v] of Object.entries(obj)) ul.append(el('li', `${k}: ${v}`)); d.append(ul); return d; };

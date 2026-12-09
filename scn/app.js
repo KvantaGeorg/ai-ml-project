@@ -76,7 +76,7 @@ async function tick(ticket){
   timer=setTimeout(()=>tick(ticket),40);
 }
 let lastData=null,deepModel=null;
-fetch('model/deepcheck.json?v=v6.14').then(r=>r.ok?r.json():null).then(j=>deepModel=j).catch(()=>{});
+fetch('model/deepcheck.json?v=v6.15').then(r=>r.ok?r.json():null).then(j=>deepModel=j).catch(()=>{});
 // Learned deep check: hostname ensemble + domain age (RDAP), fitted on fresh data where the age is known.
 // Learned deep check (scripts/train_deepcheck.py): stage-2 address score + domain age, fitted on fresh data.
 // Certificate facts were tested too and added nothing on top of stage 2, so they are shown but not used in the score.
@@ -229,22 +229,26 @@ $('phone-button').onclick=async()=>{
 };
 $('close-phone').onclick=()=>$('phone-dialog').close();
 $('copy-link').onclick=async()=>{try{await navigator.clipboard.writeText(phoneURL);$('phone-message').textContent='Link copied.';}catch{$('phone-message').textContent=phoneURL;}};
-async function evidence(){try{const r=await fetch('model/evidence.json?v=v6.14');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4,v5=d.v5.sets,v6=d.v6.sets,sub=v6.legit_subdomains_test;window.SCN_EVIDENCE=d;strictInfo();
+async function evidence(){try{const r=await fetch('model/evidence.json?v=v6.15');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4,v5=d.v5.sets,v6=d.v6.sets,sub=v6.legit_subdomains_test;window.SCN_EVIDENCE=d;strictInfo();
  const body=$('mtable').querySelector('tbody');const f=x=>x.toFixed(3);
- const rows=[...['CNN','Transformer','Logistic regression'].map(n=>[n+' (v6)',v6.phiusiil_test['v6_'+n],v6.fresh_holdout['v6_'+n]]),['Ensemble v3 (calibrated on PhiUSIIL)',v4.phiusiil_test.v3,v4.holdout.v3],['Ensemble v4 (re-calibrated on fresh data)',v4.phiusiil_test.v4,v4.holdout.v4],['Ensemble v5 (retrained with fresh data + lookalikes)',v5.phiusiil_test.v5_ensemble,v5.fresh_holdout.v5_ensemble,sub['v5_flagged_at_0.5']],['Ensemble v6 (+ real subdomains of popular sites)',v6.phiusiil_test.v6_ensemble,v6.fresh_holdout.v6_ensemble,sub['v6_flagged_at_0.5']]];
+ const rows=[...['CNN','Transformer','Logistic regression'].map(n=>[n,v6.phiusiil_test['v6_'+n],v6.fresh_holdout['v6_'+n]]),['All three together',v6.phiusiil_test.v6_ensemble,v6.fresh_holdout.v6_ensemble,sub['v6_flagged_at_0.5']]];
  const s2=d.stage2&&d.stage2.sets,D='D. stage 2 (learned, no rules)';
- if(s2)for(const [k,n] of [[D,'v6 + learned stage 2 (popularity as a feature, no hand rules)'],['E. stage 2 + brand features (learned)','v6 + stage 2 with popularity and brand imitation learned (no lookalike rule) · used here']]){
+ if(s2)for(const [k,n] of [['E. stage 2 + brand features (learned)','+ popularity and brand imitation · used here']]){
    const ph=s2['phiusiil_test (fair for popularity)'][k],ho=s2['fresh_holdout (optimistic for popularity)'][k];if(ph&&ho)rows.push([n,{f1:ph.f1},{f1:ho.f1,roc_auc:ho.auc,false_positive_rate:ho.false_alarms},s2.legit_subdomains_test[k].flagged]);}
  for(const [n,t,h,sf] of rows){const tr=document.createElement('tr');if(n.includes('used here'))tr.className='best';for(const x of [n,f(t.f1),f(h.f1),f(h.roc_auc),(h.false_positive_rate*100).toFixed(1)+'%',sf==null?'—':(sf*100).toFixed(0)+'%']){const td=document.createElement('td');td.textContent=x;tr.append(td);}body.append(tr);}
  const w=s2&&s2['wikidata_legit (not from Tranco)'],E='E. stage 2 + brand features (learned)';
  if(w)$('fair-note').textContent=`Fair check for false alarms: ${w.rows.toLocaleString()} official websites from Wikidata (universities, museums, towns, companies; chosen by editors, not by traffic; ${(w.in_popularity_table*100).toFixed(0)}% are in our popularity list). The models alone flag ${(w['A. models only'].flagged*100).toFixed(1)}% of them, with stage 2 it is ${(w[E].flagged*100).toFixed(1)}%: stage 2 helps on subdomains and lookalikes, but it is harder on small honest sites.`;
  if(d.parts){const pb=$('ptable').querySelector('tbody'),pc=x=>(x*100).toFixed(1)+'%';
-  for(const [k,v] of Object.entries(d.parts)){const tr=document.createElement('tr');if(k.startsWith('all three'))tr.className='best';
+  for(const [k,v] of Object.entries(d.parts)){if(/ only$/.test(k))continue;const tr=document.createElement('tr');if(k.startsWith('all three'))tr.className='best';
    for(const x of [k,f(v.phiusiil_test.f1),f(v.fresh_holdout.f1),pc(v.wikidata_legit.flagged),pc(v.legit_subdomains_test.flagged),pc(v.temporal_new_phishing.caught)]){const td=document.createElement('td');td.textContent=x;tr.append(td);}pb.append(tr);}}
  $('sample-count').textContent=v3.test.rows.toLocaleString()+' old test URLs · fresh: '+v4.split.holdout_rows.toLocaleString()+' held-out URLs from PhishTank, OpenPhish and Tranco, never used for training or any choice · no domain overlap with training';
- for(const row of d.failures){const item=document.createElement('div');item.className='failure';const code=document.createElement('code');code.textContent=row.url;const p=document.createElement('p');p.textContent=(Number(row.prediction)?'Flagged a legitimate link. ':'Missed a phishing-labelled link. ')+row.reason_hypothesis;item.append(code,p);$('failure-list').append(item);}
 }catch{}}
 evidence();
+// the film plays muted while it is on screen and pauses when it is not; nothing is downloaded before that
+(()=>{const v=$('reel'),b=$('reel-toggle');if(!v)return;let off=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const show=()=>{b.textContent=v.paused?'▶':'❚❚';b.setAttribute('aria-label',v.paused?'Play the film':'Pause the film');};
+ b.onclick=()=>{off=!v.paused;v.paused?v.play().catch(()=>{}):v.pause();};v.onplay=v.onpause=show;show();
+ new IntersectionObserver(([e])=>{if(e.isIntersecting&&!off)v.play().catch(()=>{});else v.pause();},{threshold:.5}).observe(v);})();
 $('deep-button').onclick=deepCheck;
 
 SCN.warm().catch(()=>status('Model files could not be loaded. Refresh the page.'));
