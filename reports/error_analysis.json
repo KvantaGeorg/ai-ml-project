@@ -1,0 +1,604 @@
+{
+ "model": "v6 ensemble + learned stage 2",
+ "set": "fresh holdout (clean rows), threshold 0.5",
+ "label_noise": {
+  "legit_rows": 5264,
+  "suspect_rows": 1124,
+  "suspect_share_among_false_alarms": 0.309,
+  "suspect_share_among_correctly_passed": 0.208,
+  "reasons_among_false_alarms": {
+   "does not resolve": 45,
+   "4+ digits in a row": 26,
+   "untrusted HTTPS certificate": 13,
+   "adult words": 1
+  },
+  "all_rows": {
+   "rows": 10610,
+   "f1": 0.877,
+   "auc": 0.959,
+   "recall": 0.821,
+   "false_alarms": 0.0522
+  },
+  "without_suspect_legit_rows": {
+   "rows": 9486,
+   "f1": 0.884,
+   "auc": 0.96,
+   "recall": 0.821,
+   "false_alarms": 0.0459
+  }
+ },
+ "false_alarm_reasons": {
+  "unusual name": 189,
+  "probably mislabelled": 85,
+  "legitimate site with phishing-like words": 1
+ },
+ "miss_reasons": {
+  "plain-looking name: nothing in the address gives it away": 806,
+  "page on a popular platform": 95,
+  "hacked or abused old site": 58
+ },
+ "top_false_alarms": [
+  {
+   "host": "no1b888-th.website",
+   "score": 0.988,
+   "text": 3.89,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "soypybfqx.cc",
+   "score": 0.987,
+   "text": 3.82,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "93786631.xyz",
+   "score": 0.984,
+   "text": 5.9,
+   "popularity": -2.28,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "avto-vu-kupit.shop",
+   "score": 0.98,
+   "text": 3.42,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "kso303n.xyz",
+   "score": 0.978,
+   "text": 3.3,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "39088.app",
+   "score": 0.977,
+   "text": 3.26,
+   "popularity": 0.0,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "ffbbbdc6d3c353211fe2ba39c9f744cd.com",
+   "score": 0.967,
+   "text": 5.12,
+   "popularity": -2.22,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "cobephim.cfd",
+   "score": 0.962,
+   "text": 2.76,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "socoliveiq.top",
+   "score": 0.962,
+   "text": 2.75,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "doortodoor2233.click",
+   "score": 0.959,
+   "text": 2.66,
+   "popularity": 0.0,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "tded555.pro",
+   "score": 0.958,
+   "text": 2.64,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "bsbsb.top",
+   "score": 0.954,
+   "text": 2.56,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "mtj98n9831rnj9nf9ngsdf8gu8.xyz",
+   "score": 0.954,
+   "text": 4.9,
+   "popularity": -2.35,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "moon61fishs.xyz",
+   "score": 0.946,
+   "text": 2.38,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "ftxdha3dd13803d3.com",
+   "score": 0.944,
+   "text": 2.35,
+   "popularity": 0.0,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "2335.lol",
+   "score": 0.944,
+   "text": 2.34,
+   "popularity": 0.0,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "zee7underss.top",
+   "score": 0.943,
+   "text": 2.33,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "cysic.xyz",
+   "score": 0.943,
+   "text": 2.33,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "zee61quicklys.top",
+   "score": 0.941,
+   "text": 2.28,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "hobbyschuurtje-webwinkel.be",
+   "score": 0.939,
+   "text": 2.26,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "maria33637.com",
+   "score": 0.935,
+   "text": 2.19,
+   "popularity": 0.0,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "ca7backss.top",
+   "score": 0.934,
+   "text": 2.17,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "7dakdgb26126.info",
+   "score": 0.933,
+   "text": 2.15,
+   "popularity": 0.0,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "70951668.xyz",
+   "score": 0.933,
+   "text": 4.49,
+   "popularity": -2.34,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "66111666.com",
+   "score": 0.93,
+   "text": 2.1,
+   "popularity": 0.0,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "nettify.xyz",
+   "score": 0.93,
+   "text": 2.1,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "mangacaso.web.id",
+   "score": 0.93,
+   "text": 2.1,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "moon61reallysss.xyz",
+   "score": 0.929,
+   "text": 2.09,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "hh3dhay.biz",
+   "score": 0.927,
+   "text": 2.06,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "gigbicpodcastpromotion.shop",
+   "score": 0.924,
+   "text": 2.01,
+   "popularity": 0.0,
+   "why": "probably mislabelled: untrusted HTTPS certificate"
+  },
+  {
+   "host": "vyvod-iz-zapoya-reutov4.ru",
+   "score": 0.922,
+   "text": 1.99,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "narkolog-na-dom-ekaterinburg-13.ru",
+   "score": 0.917,
+   "text": 1.92,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "rajaburma88win.space",
+   "score": 0.913,
+   "text": 1.86,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "xyy378f73hv.com",
+   "score": 0.912,
+   "text": 1.86,
+   "popularity": 0.0,
+   "why": "unusual name (hyphens, digits or rare TLD)"
+  },
+  {
+   "host": "xn----8sbdbpvaph9cn8d.xn--p1ai",
+   "score": 0.911,
+   "text": 1.84,
+   "popularity": 0.0,
+   "why": "probably mislabelled: untrusted HTTPS certificate"
+  },
+  {
+   "host": "voteshirleysew.club",
+   "score": 0.909,
+   "text": 1.82,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "0755400.com",
+   "score": 0.907,
+   "text": 1.8,
+   "popularity": 0.0,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
+   "host": "navigatingnautical.xyz",
+   "score": 0.907,
+   "text": 1.8,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "usa33reachs.shop",
+   "score": 0.905,
+   "text": 1.77,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  },
+  {
+   "host": "ufagpt.club",
+   "score": 0.904,
+   "text": 1.76,
+   "popularity": 0.0,
+   "why": "probably mislabelled: does not resolve"
+  }
+ ],
+ "top_misses": [
+  {
+   "host": "coda.io",
+   "score": 0.002,
+   "text": -3.86,
+   "popularity": -2.94,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "google.it",
+   "score": 0.002,
+   "text": -2.54,
+   "popularity": -4.05,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "google.it",
+   "score": 0.002,
+   "text": -2.54,
+   "popularity": -4.05,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "s.livepocket.jp",
+   "score": 0.003,
+   "text": -3.88,
+   "popularity": -2.38,
+   "why": "page on a popular platform (livepocket.jp)"
+  },
+  {
+   "host": "smbcnikko.co.jp",
+   "score": 0.003,
+   "text": -3.37,
+   "popularity": -2.86,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "google.nl",
+   "score": 0.004,
+   "text": -2.08,
+   "popularity": -3.99,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "google.co.kr",
+   "score": 0.004,
+   "text": -2.07,
+   "popularity": -3.94,
+   "why": "hacked or abused old site (domain 27 years old)"
+  },
+  {
+   "host": "padlet.com",
+   "score": 0.004,
+   "text": -3.02,
+   "popularity": -2.94,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "google.hu",
+   "score": 0.004,
+   "text": -2.05,
+   "popularity": -3.91,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "consent.orange.fr",
+   "score": 0.005,
+   "text": -3.56,
+   "popularity": -2.3,
+   "why": "page on a popular platform (orange.fr)"
+  },
+  {
+   "host": "gofile.io",
+   "score": 0.005,
+   "text": -2.89,
+   "popularity": -2.87,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "go.evvnt.com",
+   "score": 0.006,
+   "text": -3.15,
+   "popularity": -2.37,
+   "why": "page on a popular platform (evvnt.com)"
+  },
+  {
+   "host": "resume.io",
+   "score": 0.007,
+   "text": -2.81,
+   "popularity": -2.66,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "gravatar.com",
+   "score": 0.007,
+   "text": -2.34,
+   "popularity": -3.12,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "chat.z.ai",
+   "score": 0.007,
+   "text": -3.1,
+   "popularity": -2.29,
+   "why": "page on a popular platform (z.ai)"
+  },
+  {
+   "host": "graces.airbridge.io",
+   "score": 0.007,
+   "text": -3.1,
+   "popularity": -2.28,
+   "why": "page on a popular platform (airbridge.io)"
+  },
+  {
+   "host": "cam4.com",
+   "score": 0.008,
+   "text": -2.48,
+   "popularity": -2.82,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "portaldasfinancas.gov.pt",
+   "score": 0.008,
+   "text": -2.49,
+   "popularity": -2.8,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "scribehow.com",
+   "score": 0.009,
+   "text": -2.45,
+   "popularity": -2.77,
+   "why": "hacked or abused old site (domain 6 years old)"
+  },
+  {
+   "host": "timcard25.airmiles.ca",
+   "score": 0.009,
+   "text": -2.83,
+   "popularity": -2.38,
+   "why": "page on a popular platform (airmiles.ca)"
+  },
+  {
+   "host": "pokeapi.co",
+   "score": 0.009,
+   "text": -2.41,
+   "popularity": -2.74,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "hoo.be",
+   "score": 0.009,
+   "text": -2.52,
+   "popularity": -2.63,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "powr.io",
+   "score": 0.01,
+   "text": -2.41,
+   "popularity": -2.71,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "powr.io",
+   "score": 0.01,
+   "text": -2.41,
+   "popularity": -2.71,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "google.lu",
+   "score": 0.01,
+   "text": -1.32,
+   "popularity": -3.8,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "web.archive.org",
+   "score": 0.01,
+   "text": -2.93,
+   "popularity": -2.1,
+   "why": "page on a popular platform (archive.org)"
+  },
+  {
+   "host": "streamable.com",
+   "score": 0.011,
+   "text": -2.22,
+   "popularity": -2.81,
+   "why": "hacked or abused old site (domain 23 years old)"
+  },
+  {
+   "host": "google.lt",
+   "score": 0.011,
+   "text": -1.21,
+   "popularity": -3.8,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "app.pandadoc.com",
+   "score": 0.011,
+   "text": -2.72,
+   "popularity": -2.29,
+   "why": "page on a popular platform (pandadoc.com)"
+  },
+  {
+   "host": "go.pardot.com",
+   "score": 0.011,
+   "text": -2.75,
+   "popularity": -2.25,
+   "why": "page on a popular platform (pardot.com)"
+  },
+  {
+   "host": "sutori.com",
+   "score": 0.011,
+   "text": -2.38,
+   "popularity": -2.62,
+   "why": "hacked or abused old site (domain 20 years old)"
+  },
+  {
+   "host": "telegra.ph",
+   "score": 0.013,
+   "text": -1.98,
+   "popularity": -2.84,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "miricanvas.com",
+   "score": 0.013,
+   "text": -2.21,
+   "popularity": -2.61,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "google.com.bn",
+   "score": 0.014,
+   "text": -1.0,
+   "popularity": -3.77,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "menti.com",
+   "score": 0.015,
+   "text": -1.99,
+   "popularity": -2.69,
+   "why": "plain-looking name: nothing in the address gives it away"
+  },
+  {
+   "host": "msha.ke",
+   "score": 0.015,
+   "text": -2.01,
+   "popularity": -2.65,
+   "why": "hacked or abused old site (domain 7 years old)"
+  },
+  {
+   "host": "uhg6-prod.adobecqms.net",
+   "score": 0.016,
+   "text": -2.35,
+   "popularity": -2.28,
+   "why": "page on a popular platform (adobecqms.net)"
+  },
+  {
+   "host": "t.yesware.com",
+   "score": 0.016,
+   "text": -2.29,
+   "popularity": -2.32,
+   "why": "page on a popular platform (yesware.com)"
+  },
+  {
+   "host": "edo-tensei.4fan.cz",
+   "score": 0.017,
+   "text": -2.17,
+   "popularity": -2.36,
+   "why": "page on a popular platform (4fan.cz)"
+  },
+  {
+   "host": "rtdb.tenfold.com",
+   "score": 0.018,
+   "text": -2.13,
+   "popularity": -2.37,
+   "why": "page on a popular platform (tenfold.com)"
+  }
+ ]
+}

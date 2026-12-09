@@ -1,18 +1,31 @@
 {
-  "features": [
-    "ensemble_logit",
-    "log_age_days",
-    "age_lt_30d",
-    "age_lt_1y"
+  "version": 2,
+  "base": "stage 2 logit",
+  "use": "age",
+  "free_ca": [
+    "Let's Encrypt",
+    "Google Trust Services",
+    "ZeroSSL GmbH",
+    "cPanel, Inc.",
+    "Cloudflare, Inc."
   ],
-  "coef": [
-    0.7095290415176949,
-    -0.6547095698359806,
-    0.42947428696297235,
-    -0.7824695367797196
-  ],
-  "intercept": 4.621185327355675,
-  "fit_phishing_share": 0.3477633477633478,
-  "ensemble_version": "v6",
-  "fitted_on": "fresh_stack sample, only domains with a known RDAP registration date; apply only when the age is known"
+  "models": {
+    "age": {
+      "features": [
+        "s2_logit",
+        "log_age_days",
+        "age_lt_30d",
+        "age_lt_1y"
+      ],
+      "coef": [
+        0.7608192972308994,
+        -0.2594750626254066,
+        0.8381738373480928,
+        -0.46458729902113954
+      ],
+      "intercept": 2.00821447235838,
+      "fit_phishing_share": 0.259765625
+    }
+  },
+  "fitted_on": "fresh_stack hosts that answered a TLS probe on 2026-12-09; cert_age only where RDAP gave a registration date"
 }

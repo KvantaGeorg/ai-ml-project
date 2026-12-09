@@ -11,28 +11,50 @@
 const dns = require('node:dns').promises;
 const net = require('node:net');
 const tls = require('node:tls');
+const http = require('node:http');
+const https = require('node:https');
 
 const UA = 'SCN-deep-check/1.0 (student ML project; header-only check)';
 const T = 4000;
 let feedCache = { at: 0, urls: new Set(), hosts: new Set() };
 const hits = new Map();
 
-function isPrivate(ip) {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) ||
-      (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || a >= 224;
-  }
-  const s = ip.toLowerCase();
-  return s === '::1' || s === '::' || s.startsWith('fc') || s.startsWith('fd') || s.startsWith('fe80') ||
-    (s.startsWith('::ffff:') && isPrivate(s.slice(7)));
-}
+// Every address that is not plain public internet. BlockList also matches IPv4-mapped IPv6 (::ffff:7f00:1).
+const BLOCKED = new net.BlockList();
+for (const [a, p] of [['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.88.99.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24],
+  ['203.0.113.0', 24], ['224.0.0.0', 3]]) BLOCKED.addSubnet(a, p, 'ipv4');
+for (const [a, p] of [['::', 128], ['::1', 128], ['64:ff9b::', 96], ['64:ff9b:1::', 48], ['100::', 64], ['2001::', 23], ['2001:db8::', 32],
+  ['2002::', 16], ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8]]) BLOCKED.addSubnet(a, p, 'ipv6');
+const isPrivate = ip => BLOCKED.check(ip, net.isIPv6(ip) ? 'ipv6' : 'ipv4');
 
 async function publicAddress(host) {
   const list = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true });
   if (!list.length) throw new Error('Hostname does not resolve');
   if (list.some(r => isPrivate(r.address))) throw new Error('Resolves to a private address; not checked');
   return list[0].address;
+}
+
+// DNS lookup used by the redirect requests: the address is checked at connect time, so a host cannot pass the check
+// above and then re-resolve to an internal address (DNS rebinding).
+function safeLookup(host, opts, cb) {
+  dns.lookup(host, { all: true }).then(list => {
+    if (!list.length || list.some(r => isPrivate(r.address))) return cb(Object.assign(new Error('private address'), { code: 'EBLOCKED' }));
+    if (opts && opts.all) return cb(null, list);
+    cb(null, list[0].address, list[0].family);
+  }, cb);
+}
+
+// Headers-only GET: no body is read, no cookies, connect-time address check, hard timeout.
+function headRequest(url) {
+  return new Promise((resolve, reject) => {
+    const u = new URL(url);
+    const req = (u.protocol === 'https:' ? https : http).request(u, { method: 'GET', lookup: safeLookup, timeout: T,
+      headers: { 'User-Agent': UA, Accept: 'text/html' } }, r => { resolve({ status: r.statusCode, location: r.headers.location }); r.destroy(); });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+    req.end();
+  });
 }
 
 function registrable(host) {
@@ -146,11 +168,10 @@ async function redirects(start) {
     try { await publicAddress(u.hostname); } catch (e) { chain.push({ url, note: e.message }); break; }
     let r;
     try {
-      r = await fetch(url, { method: 'GET', redirect: 'manual', headers: { 'User-Agent': UA, Accept: 'text/html' }, signal: withTimeout(T) });
-      r.body?.cancel().catch(() => {});
-    } catch (e) { chain.push({ url, note: 'no answer' }); break; }
+      r = await headRequest(url);
+    } catch (e) { chain.push({ url, note: e.code === 'EBLOCKED' ? 'stopped: private address' : 'no answer' }); break; }
     chain.push({ url, status: r.status });
-    const loc = r.headers.get('location');
+    const loc = r.location;
     if (r.status >= 300 && r.status < 400 && loc) url = new URL(loc, url).href; else break;
   }
   const hosts = [...new Set(chain.map(c => { try { return new URL(c.url).hostname; } catch { return ''; } }))];
@@ -164,10 +185,12 @@ async function redirects(start) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0];
+  // Rate limit per client (per server instance): 10 checks a minute. The IP is kept in memory for 60 s only, never logged.
+  const ip = (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || 'unknown';
   const now = Date.now(), recent = (hits.get(ip) || []).filter(t => now - t < 60e3);
   if (recent.length >= 10) return res.status(429).json({ error: 'Too many checks. Wait a minute.' });
   hits.set(ip, [...recent, now]);
+  if (hits.size > 5000) for (const [k, v] of hits) if (now - v.at(-1) > 60e3) hits.delete(k);
   let url;
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
@@ -185,3 +208,4 @@ module.exports = async (req, res) => {
   const [f, a, c, r] = await Promise.all([feeds(url, host), domainAge(host), certificate(host, address), redirects(url)]);
   res.status(200).json({ url, host, checks: [...f, a, c, r] });
 };
+module.exports.internals = { isPrivate, safeLookup, headRequest, registrable };

@@ -7,7 +7,7 @@ const SCN = (() => {
     'glitch.me','repl.co','onrender.com','ngrok.io','ngrok-free.app','sharepoint.com','godaddysites.com','webflow.io'];
   const SECOND = new Set(['co','com','org','net','ac','gov','edu','or','ne','go','gob','mil','nic']);
   const enc = new TextEncoder();
-  const V = 'v6.10'; // bump on every model/data change: model files are cached for an hour
+  const V = 'v6.12'; // bump on every model/data change: model files are cached for an hour
   let models = null;
 
   function registrable(host) {
@@ -148,7 +148,28 @@ const SCN = (() => {
       }).catch(() => null);
     return popP;
   }
-  function stage2(z, info, text, P) {
+  // Brand features for stage 2: the same tests as the "Why" lookalike signal, but without the known-domain exemption,
+  // as numbers the model weighs (scripts/train_stage2.py brand_features is the Python twin; keep them identical).
+  function brandFeatures(host, domain, S) {
+    if (!S) return [0, 0];
+    const suffix = domain.split('.').slice(1).join('.');
+    const own = suffix && host.endsWith('.' + suffix) ? host.slice(0, -suffix.length - 1) : host.split('.').slice(0, -1).join('.');
+    const tokens = own.split(/[.-]/).filter(t => t.length >= 3), sld = domain.split('.')[0];
+    for (const [b, official] of Object.entries(S.brands)) {
+      if (domain === official) continue;
+      for (const t of tokens) {
+        if (t === b && sld === b) return [0, 1];
+        if (b.length >= 4 && t !== b && unHomo(t) === b) return [1, 0];
+        const hit = GENERIC.has(b) ? (t === b && Object.keys(S.words).some(w => w.length >= 4 && host.includes(w))) : (t === b || (b.length >= 5 && t.includes(b)));
+        if (hit) return [1, 0];
+        if (GENERIC.has(b)) continue;
+        if (b.length >= 6 && t.length >= 5 && osa(t, b) === 1 && (t.length >= b.length || t[0] === b[0])) return [1, 0];
+      }
+    }
+    return [0, 0];
+  }
+
+  function stage2(z, info, text, P, S) {
     if (!P) return null;
     const host = text.replace(/:\d+$/, ''), pp = P.pyPublic.find(s => info.domain === s || info.domain.endsWith('.' + s));
     if (pp) info = { ...info, domain: pp };  // same registrable domain as in training (Python PSL snapshot)
@@ -158,12 +179,14 @@ const SCN = (() => {
     }
     const r = info.is_ip ? null : P.rank.get(info.domain) || null;
     const pop = r ? Math.min(1, Math.max(0, 1 - Math.log10(r) / Math.log10(P.cap))) : 0, sub = !info.is_ip && host !== info.domain ? 1 : 0;
-    const x = { z, ranked: r ? 1 : 0, pop_bare: pop * (1 - sub), pop_sub: pop * sub, abused_sub: (P.abused.has(info.domain) ? 1 : 0) * sub, z_x_pop: z * pop };
+    const [brand_bad, brand_tld] = info.is_ip ? [0, 0] : brandFeatures(host, info.domain, S);
+    const x = { z, ranked: r ? 1 : 0, pop_bare: pop * (1 - sub), pop_sub: pop * sub, abused_sub: (P.abused.has(info.domain) ? 1 : 0) * sub, z_x_pop: z * pop, brand_bad, brand_tld };
     const parts = P.m.features.map((f, i) => P.m.coef[i] * x[f]);
     const total = P.m.intercept + parts.reduce((a, b) => a + b, 0);
     // effect of everything except the plain address score: how much popularity/platform moved the log-odds
-    const context = parts.reduce((a, b) => a + b, 0) - parts[P.m.features.indexOf('z')];
-    return { score: sigmoid(total), fit: P.m.fit_phishing_share, rank: r, sub: !!sub, abused: !!x.abused_sub, context, text: parts[P.m.features.indexOf('z')], base: P.m.intercept, domain: info.domain };
+    const part = f => P.m.features.includes(f) ? parts[P.m.features.indexOf(f)] : 0, brandPart = part('brand_bad') + part('brand_tld');
+    const context = parts.reduce((a, b) => a + b, 0) - parts[P.m.features.indexOf('z')] - brandPart;
+    return { score: sigmoid(total), fit: P.m.fit_phishing_share, rank: r, sub: !!sub, abused: !!x.abused_sub, brand: brand_bad ? 'bad' : brand_tld ? 'tld' : null, brandPart, context, text: parts[P.m.features.indexOf('z')], base: P.m.intercept, domain: info.domain };
   }
 
   // Known popular domains (Tranco top 10k + popular .lt domains, link shorteners removed). A product rule in front of the models:
@@ -288,7 +311,7 @@ const SCN = (() => {
     const target = depth === 0 ? embeddedTarget(info.url) : null;
     let redirect = null;
     if (target) { try { redirect = await predict(target, 1); } catch (e) { redirect = { url: target, error: e.message }; } }
-    const u = new URL(info.url), bare = !info.is_ip && text === info.domain, st = stage2(s.logit, info, text, P);
+    const u = new URL(info.url), bare = !info.is_ip && text === info.domain, st = stage2(s.logit, info, text, P, S);
     // Subdomain trust: only for known domains where no phishing was ever seen on a subdomain (no_subdomain_trust).
     const sub = !info.is_ip && !bare && !target && known.has(info.domain) && !(known.noSub && known.noSub.has(info.domain));
     const isKnown = (bare && !target && known.has(info.domain)) || sub;
@@ -301,6 +324,6 @@ const SCN = (() => {
   }
   // start every download at page load, not at the first scan
   const warm = () => Promise.all([load(), loadAllow(), loadSignals(), loadPop()]);
-  return { parse, predict, load, warm, embeddedTarget };
+  return { parse, predict, load, warm, embeddedTarget, version: V };
 })();
 if (typeof module !== 'undefined') module.exports = SCN;

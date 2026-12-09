@@ -459,3 +459,48 @@ The next real gains need different information (see the improvement list), not m
 - The score now shows how stage 2 built it, in log-odds: "start +0.5, address text −0.1 (barely changes the risk),
   site popularity −2.5 (lowers it)" for swedbank.lt; "+3.9 address text" for sites.google.com/…swedbank-login.
 - All model files (incl. popularity and stage 2) start downloading at page load, not at the first scan.
+
+## Hardening, honesty and a learned brand feature (9 Dec, before the freeze)
+**Security of the service itself.**
+- `/api/check` (deep check) already refused private addresses, but only with a hand-written IPv4/IPv6 check that missed
+  hex IPv4-mapped IPv6 (`::ffff:7f00:1`), NAT64 and several reserved ranges, and it re-resolved DNS inside `fetch`, so a
+  host could pass the check and then resolve to an internal address (DNS rebinding). Now: `net.BlockList` with all
+  special ranges, and redirects are followed with `http(s).request` + a connect-time DNS lookup that refuses private
+  addresses. Rate-limit memory is pruned. Tests: `scn/tests/check.test.js` (localhost, 169.254.169.254 metadata, ::1,
+  mapped addresses, bad schemes, credentials in URL).
+- Headers: HSTS, X-Frame-Options, COOP/CORP, `object-src 'none'`, `upgrade-insecure-requests` (CSP was already strict).
+- Privacy text was wrong: it said "Links are never opened", but the automatic deep check sends the link to the server.
+  Now a short note explains exactly what leaves the phone.
+
+**"Wrong result?" button.** Sends only the hostname, score, verdict, model version and the answer (no path, no IP) to
+`/api/feedback`, which stores it in Upstash Redis when the Vercel project has the keys (free tier; the user adds them).
+Without keys the answer stays on the phone. `scripts/pull_feedback.py` downloads the answers for the next training round.
+
+**Label noise and error analysis** (`scripts/analyze_errors.py`, page `scn/errors.html`). Rules fixed before looking at
+scores (gambling/adult words, 4+ digits in a row, domain no longer resolves, untrusted certificate) flag 1,124 of 5,264
+"legitimate" holdout sites. They are 31% of the false alarms but 21% of correctly passed sites. Without them: false
+alarms 5.2% → 4.6%, F1 0.877 → 0.884. So part of the errors are labels, but most false alarms are real model errors.
+Misses: 806 "plain-looking names", 95 pages on popular platforms, 58 hacked old sites (age known only for ~1.2k domains).
+
+**Deep check v2** (`scripts/collect_tls.py`, `scripts/train_deepcheck.py`). TLS facts for 13.8k hosts (handshake only).
+Certificate facts (trusted, free CA, age) add nothing on top of stage 2 (AUC 0.958 → 0.958): dropped from the score.
+Domain age still helps a little (AUC 0.886 → 0.898 on the 501 holdout domains with a known age). The fusion now starts
+from the stage-2 score shown on screen (before, it started from the plain ensemble score: the numbers did not match).
+
+**Brand imitation as a learned stage-2 feature** instead of the "lookalike = red" rule. Same tests as the Why panel
+(homoglyph, brand name inside another domain, one-letter typo, brand with a different ending), Python twin in
+`train_stage2.py`, JS in `infer.js`; parity test: 1,100 links, 0 flips, brand features identical.
+Weights: brand_bad +0.74, brand_tld −1.13 (country versions like linkedin.biz are mostly real).
+| | stage 2 (8 Dec) | + lookalike rule (live until today) | stage 2 + brand (learned, now live) |
+|---|---|---|---|
+| PhiUSIIL F1 | 0.747 | 0.750 | 0.748 |
+| Fresh holdout F1 / false alarms | 0.876 / 5.5% | 0.876 / 5.6% | 0.875 / 5.4% |
+| Real subdomains flagged | 2.4% | 3.3% | 2.4% |
+| New phishing caught (later snapshots) | 90.6% | 90.7% | 90.3% |
+| Unseen-brand lookalikes caught | 89.5% | **98.4%** | 93.4% |
+The rule still wins on synthetic lookalikes. Kept only as a UI safety net: a lookalike never gets a green tick.
+
+**Engineering.** GitHub Actions (`.github/workflows/ci.yml`): 14 web tests (security, QR parser incl. IBAN, JS = Python
+parity) + Python core tests on every push. Browser weights stored with 4 significant digits (~float16): gzip
+913 → 762 KB, no verdict changes. `scripts/rebuild_all.sh` rebuilds everything in order. `docs/MODEL_CARD.md`.
+Experiment folders `model/v4..v7` and `docs/DEFENCE.md` are in `.gitignore`.

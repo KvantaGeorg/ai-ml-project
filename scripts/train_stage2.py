@@ -39,13 +39,52 @@ from src.preprocessing import extract
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / 'data/processed'
 GLOBAL_TOP, LT_TOP, CAP = 100_000, 300_000, 300_000
-FEATURES = ['z', 'ranked', 'pop_bare', 'pop_sub', 'abused_sub', 'z_x_pop']
+FEATURES = ['z', 'ranked', 'pop_bare', 'pop_sub', 'abused_sub', 'z_x_pop', 'brand_bad', 'brand_tld']
+FEATURES_V6 = FEATURES[:6]  # the stage 2 that went live on 8 Dec, kept for the comparison
 sig = lambda x: 1 / (1 + np.exp(-x))
 
 
 def host_of(u):
     h = str(u).split('://', 1)[-1].split('/', 1)[0].split('?', 1)[0].split('#', 1)[0].split('@')[-1].split(':', 1)[0].lower().rstrip('.')
     return h[4:] if h.startswith('www.') else h
+
+
+def _js_consts():
+    import re
+    src = (ROOT / 'scn/infer.js').read_text()
+    generic = set(json.loads(re.search(r"const GENERIC = new Set\((\[[^\]]*\])", src).group(1).replace("'", '"')))
+    homo = json.loads(re.search(r"const HOMO = (\[\[.*?\]\]);", src).group(1).replace("'", '"'))
+    return generic, homo
+
+
+def osa(a, b):
+    if abs(len(a) - len(b)) > 1: return 9
+    d = [[i] + [0] * len(b) for i in range(len(a) + 1)]
+    for j in range(1, len(b) + 1): d[0][j] = j
+    for i in range(1, len(a) + 1):
+        for j in range(1, len(b) + 1):
+            d[i][j] = min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] != b[j - 1]))
+            if i > 1 and j > 1 and a[i - 1] == b[j - 2] and a[i - 2] == b[j - 1]: d[i][j] = min(d[i][j], d[i - 2][j - 2] + 1)
+    return d[len(a)][len(b)]
+
+
+def brand_features(host, domain, S, generic, homo):
+    """Python twin of brandFeatures() in scn/infer.js: [brand_bad, brand_tld]."""
+    import re
+    un = lambda t: __import__('functools').reduce(lambda s, ab: s.replace(ab[0], ab[1]), homo, t)
+    suffix = '.'.join(domain.split('.')[1:])
+    own = host[:-len(suffix) - 1] if suffix and host.endswith('.' + suffix) else '.'.join(host.split('.')[:-1])
+    tokens = [t for t in re.split(r'[.-]', own) if len(t) >= 3]; sld = domain.split('.')[0]
+    for b, official in S['brands'].items():
+        if domain == official: continue
+        for t in tokens:
+            if t == b and sld == b: return (0, 1)
+            if len(b) >= 4 and t != b and un(t) == b: return (1, 0)
+            hit = (t == b and any(len(w) >= 4 and w in host for w in S['words'])) if b in generic else (t == b or (len(b) >= 5 and b in t))
+            if hit: return (1, 0)
+            if b in generic: continue
+            if len(b) >= 6 and len(t) >= 5 and osa(t, b) == 1 and (len(t) >= len(b) or t[0] == b[0]): return (1, 0)
+    return (0, 0)
 
 
 def py_public():
@@ -75,7 +114,8 @@ def py_private(ranked):
                   and js_registrable('abc.' + x, priv, second) in ranked and extract('abc.' + x).top_domain_under_public_suffix == 'abc.' + x)
 
 
-def main():
+def context():
+    """Everything stage 2 needs to build its features; shared with analyze_errors.py and train_deepcheck.py."""
     with zipfile.ZipFile(ROOT / 'data/raw/fresh/tranco.zip') as z:
         tr = pd.read_csv(z.open(z.namelist()[0]), header=None, names=['rank', 'domain'])
     tr['domain'] = tr.domain.str.lower()
@@ -93,6 +133,7 @@ def main():
         if d and h != d and d in rank: abused.add(d)
 
     models = load(); ens = json.load(open(ROOT / 'model/ensemble.json'))
+    S = json.load(open(ROOT / 'scn/model/signals.json')); generic, homo = _js_consts()
 
     def frame(df):
         df = df[['url', 'label']].copy(); df['host'] = df.url.map(host_of)
@@ -102,11 +143,24 @@ def main():
         df['ranked'] = r.notna().astype(float); df['pop'] = (1 - np.log10(r.fillna(CAP)) / math.log10(CAP)).clip(0, 1) * df.ranked
         df['sub'] = (df.host != df.domain).astype(float); df['pop_bare'] = df['pop'] * (1 - df['sub']); df['pop_sub'] = df['pop'] * df['sub']
         df['abused_sub'] = df.domain.isin(abused).astype(float) * df['sub']; df['z_x_pop'] = df.z * df['pop']
+        ip = df.host.str.fullmatch(r'[\d.]+|\[?[0-9a-f:]+\]?')
+        bf = [(0, 0) if i else brand_features(h, d, S, generic, homo) for h, d, i in zip(df.host, df.domain, ip)]
+        df['brand_bad'] = [float(a) for a, _ in bf]; df['brand_tld'] = [float(b) for _, b in bf]
         # the rules, for the ablation (same logic as scn/infer.js)
         df['rule_known'] = (df['sub'] == 0) & df.domain.isin(allow_set)
         df['rule_known_sub'] = df.rule_known | ((df['sub'] == 1) & df.domain.isin(allow_set) & ~df.domain.isin(no_sub))
         return df
 
+    return {'tr': tr, 'keep': keep, 'rank': rank, 'abused': abused, 'models': models, 'ens': ens, 'parts': parts, 'frame': frame}
+
+
+def stage2_proba(F):
+    m = json.load(open(ROOT / 'model/stage2.json'))
+    return sig(F[m['features']].values @ np.array(m['coef']) + m['intercept'])
+
+
+def main():
+    C = context(); keep, rank, abused, models, ens, parts, frame = (C[k] for k in ['keep', 'rank', 'abused', 'models', 'ens', 'parts', 'frame'])
     subs = pd.read_csv(P / 'v6_legit_subdomains.csv')
     tr_i, te_i = next(GroupShuffleSplit(n_splits=1, test_size=.2, random_state=6).split(subs, groups=subs.domain))
     sub_train, sub_test = subs.iloc[tr_i], subs.iloc[te_i]
@@ -120,6 +174,7 @@ def main():
     print('stage 2 fit rows', len(fit), 'phishing share', round(fit.label.mean(), 3), '| abused domains', len(abused), flush=True)
     F = frame(fit)
     lr = LogisticRegression(C=1.0, max_iter=2000).fit(F[FEATURES].values, F.label.values, sample_weight=w)
+    lr6 = LogisticRegression(C=1.0, max_iter=2000).fit(F[FEATURES_V6].values, F.label.values, sample_weight=w)
     fit_share = float(np.average(F.label.values, weights=w))
     coef = dict(zip(FEATURES, np.round(lr.coef_[0], 3).tolist()))
     print('weights', coef, 'intercept', round(float(lr.intercept_[0]), 3), flush=True)
@@ -133,22 +188,25 @@ def main():
            'fit_phishing_share': fit_share, 'abused_domains': len(abused), 'sets': {}}
     for name, df in sets.items():
         D = frame(df); y = D.label.values; pz = sig(D.z.values); p2 = lr.predict_proba(D[FEATURES].values)[:, 1]
+        p6 = lr6.predict_proba(D[FEATURES_V6].values)[:, 1]
         cfg = {'A. models only': pz, 'B. + known-domain rule': np.where(D.rule_known, 0, pz),
-               'C. + subdomain trust rule': np.where(D.rule_known_sub, 0, pz), 'D. stage 2 (learned, no rules)': p2}
+               'C. + subdomain trust rule': np.where(D.rule_known_sub, 0, pz), 'D. stage 2 (learned, no rules)': p6,
+               'D+. stage 2 + lookalike rule (live until 9 Dec, approx.)': np.where((D.brand_bad == 1) & ~D.rule_known, np.maximum(p6, .99), p6),
+               'E. stage 2 + brand features (learned)': p2}
         out = {'rows': len(D)}
         for k, p in cfg.items():
             pred = p >= .5
             if len(set(y)) > 1:
                 fpr = float(pred[y == 0].mean())
                 out[k] = {'f1': round(f1_score(y, pred), 3), 'recall': round(recall_score(y, pred), 3), 'false_alarms': round(fpr, 4),
-                          'auc': round(roc_auc_score(y, p), 3) if k.startswith(('A', 'D')) else None, 'ece': round(ece(y, p), 3) if k.startswith(('A', 'D')) else None}
+                          'auc': round(roc_auc_score(y, p), 3) if k[:2] in ('A.', 'D.', 'E.') else None, 'ece': round(ece(y, p), 3) if k[:2] in ('A.', 'D.', 'E.') else None}
             else:
                 out[k] = {('flagged' if y[0] == 0 else 'caught'): round(float(pred.mean()), 3)}
         if name.startswith('synthetic'):
             ph = y == 1
             out = {'rows': len(D), **{k: {'lookalikes_caught': round(float((p[ph] >= .5).mean()), 3), 'official_flagged': round(float((p[~ph] >= .5).mean()), 3)} for k, p in cfg.items()}}
         if name.startswith('phiusiil'):  # where does stage 2 differ from the rules?
-            D['p2'] = p2; D['pc'] = cfg['C. + subdomain trust rule']
+            D['p2'] = p6; D['pc'] = cfg['C. + subdomain trust rule']
             out['phishing_passed_by_rules_caught_by_stage2'] = int(((D.pc < .5) & (D.p2 >= .5) & (D.label == 1)).sum())
             out['examples_caught'] = D[(D.pc < .5) & (D.p2 >= .5) & (D.label == 1)].host.head(10).tolist()
             out['legit_blocked_by_stage2_not_rules'] = int(((D.pc < .5) & (D.p2 >= .5) & (D.label == 0)).sum())

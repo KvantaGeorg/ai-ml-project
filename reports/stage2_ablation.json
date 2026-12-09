@@ -5,17 +5,21 @@
   "pop_bare",
   "pop_sub",
   "abused_sub",
-  "z_x_pop"
+  "z_x_pop",
+  "brand_bad",
+  "brand_tld"
  ],
  "weights": {
-  "z": 1.107,
-  "ranked": -2.414,
-  "pop_bare": -0.588,
-  "pop_sub": 1.192,
-  "abused_sub": -0.112,
-  "z_x_pop": 0.286
+  "z": 1.1,
+  "ranked": -2.451,
+  "pop_bare": -0.465,
+  "pop_sub": 1.411,
+  "abused_sub": -0.183,
+  "z_x_pop": 0.314,
+  "brand_bad": 0.739,
+  "brand_tld": -1.13
  },
- "intercept": 0.497,
+ "intercept": 0.483,
  "fit_rows": 44346,
  "fit_phishing_share": 0.3413452463945939,
  "abused_domains": 361,
@@ -48,6 +52,20 @@
     "recall": 0.63,
     "false_alarms": 0.0403,
     "auc": 0.873,
+    "ece": 0.026
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "f1": 0.75,
+    "recall": 0.634,
+    "false_alarms": 0.0407,
+    "auc": null,
+    "ece": null
+   },
+   "E. stage 2 + brand features (learned)": {
+    "f1": 0.748,
+    "recall": 0.632,
+    "false_alarms": 0.04,
+    "auc": 0.874,
     "ece": 0.026
    },
    "phishing_passed_by_rules_caught_by_stage2": 644,
@@ -94,6 +112,20 @@
     "false_alarms": 0.0545,
     "auc": 0.959,
     "ece": 0.032
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "f1": 0.876,
+    "recall": 0.823,
+    "false_alarms": 0.056,
+    "auc": null,
+    "ece": null
+   },
+   "E. stage 2 + brand features (learned)": {
+    "f1": 0.875,
+    "recall": 0.821,
+    "false_alarms": 0.0542,
+    "auc": 0.959,
+    "ece": 0.032
    }
   },
   "legit_subdomains_test": {
@@ -109,21 +141,33 @@
    },
    "D. stage 2 (learned, no rules)": {
     "flagged": 0.024
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "flagged": 0.033
+   },
+   "E. stage 2 + brand features (learned)": {
+    "flagged": 0.024
    }
   },
   "temporal_new_phishing": {
-   "rows": 313,
+   "rows": 679,
    "A. models only": {
-    "caught": 0.895
+    "caught": 0.897
    },
    "B. + known-domain rule": {
-    "caught": 0.895
+    "caught": 0.897
    },
    "C. + subdomain trust rule": {
-    "caught": 0.895
+    "caught": 0.897
    },
    "D. stage 2 (learned, no rules)": {
-    "caught": 0.895
+    "caught": 0.906
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "caught": 0.907
+   },
+   "E. stage 2 + brand features (learned)": {
+    "caught": 0.903
    }
   },
   "synthetic_unseen_brands": {
@@ -143,25 +187,33 @@
    "D. stage 2 (learned, no rules)": {
     "lookalikes_caught": 0.895,
     "official_flagged": 0.02
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "lookalikes_caught": 0.984,
+    "official_flagged": 0.02
+   },
+   "E. stage 2 + brand features (learned)": {
+    "lookalikes_caught": 0.934,
+    "official_flagged": 0.02
    }
   }
  },
  "thresholds": {
   "0.15": {
    "recall": 0.9532360643471754,
-   "false_alarms": 0.26138279932546377
+   "false_alarms": 0.2615701705077759
   },
   "0.3": {
-   "recall": 0.8838383838383839,
-   "false_alarms": 0.12610080569608395
+   "recall": 0.8827160493827161,
+   "false_alarms": 0.1253513209668353
   },
   "0.5": {
-   "recall": 0.8215488215488216,
-   "false_alarms": 0.054525014052838675
+   "recall": 0.820613542835765,
+   "false_alarms": 0.05415027168821435
   },
   "0.7": {
-   "recall": 0.7796483352038908,
-   "false_alarms": 0.02398351133595653
+   "recall": 0.7792742237186682,
+   "false_alarms": 0.02379614015364437
   }
  }
 }

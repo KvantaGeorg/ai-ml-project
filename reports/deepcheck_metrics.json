@@ -1,51 +1,98 @@
 {
-  "ensemble_version": "v6",
-  "rdap_status": {
-    "ok": 1373,
-    "no_rdap": 381,
-    "http_400": 356,
-    "not_found": 215,
-    "error": 73,
-    "http_502": 2
+  "answered_share_holdout": null,
+  "cert": {
+    "fit_rows": 2546,
+    "eval_rows": 8521,
+    "weights": {
+      "s2_logit": 0.885,
+      "tls_ok": 0.363,
+      "untrusted": 0.021,
+      "free_ca": -0.306,
+      "log_cert_days": -0.041
+    },
+    "address_only": {
+      "f1": 0.8797295540241841,
+      "precision": 0.9314427312775331,
+      "recall": 0.8334565163833456,
+      "accuracy": 0.8914446661190001,
+      "false_positive_rate": 0.05580457194083371,
+      "roc_auc": 0.958479306075812,
+      "brier": 0.07545592105629115,
+      "ece": 0.015851085316996166
+    },
+    "with_deep_check": {
+      "f1": 0.8793551742069683,
+      "precision": 0.9309110927608037,
+      "recall": 0.833210150283321,
+      "accuracy": 0.8910925947658725,
+      "false_positive_rate": 0.05625280143433438,
+      "roc_auc": 0.9584328708695995,
+      "brier": 0.07558114753942073,
+      "ece": 0.016758860117865843
+    }
   },
-  "unknown_age_by_label_fit": {
-    "legit": 0.24666666666666667,
-    "phishing": 0.5983333333333334
+  "cert_age": {
+    "fit_rows": 512,
+    "eval_rows": 501,
+    "weights": {
+      "s2_logit": 0.764,
+      "tls_ok": 0.186,
+      "untrusted": -0.418,
+      "free_ca": -0.242,
+      "log_cert_days": -0.066,
+      "log_age_days": -0.269,
+      "age_lt_30d": 0.827,
+      "age_lt_1y": -0.48
+    },
+    "address_only": {
+      "f1": 0.5955056179775281,
+      "precision": 0.7794117647058824,
+      "recall": 0.4818181818181818,
+      "accuracy": 0.8562874251497006,
+      "false_positive_rate": 0.03836317135549872,
+      "roc_auc": 0.8862590095326668,
+      "brier": 0.10080627234361354,
+      "ece": 0.027882072522413894
+    },
+    "with_deep_check": {
+      "f1": 0.5828571428571429,
+      "precision": 0.7846153846153846,
+      "recall": 0.4636363636363636,
+      "accuracy": 0.8542914171656687,
+      "false_positive_rate": 0.03580562659846547,
+      "roc_auc": 0.897884212973727,
+      "brier": 0.09677437580880013,
+      "ece": 0.031933997223627573
+    }
   },
-  "rows": {
-    "fit": 693,
-    "eval": 670
-  },
-  "age_known_share_eval": 0.5583333333333333,
-  "weights": {
-    "ensemble_logit": 0.71,
-    "log_age_days": -0.655,
-    "age_lt_30d": 0.429,
-    "age_lt_1y": -0.782
-  },
-  "intercept": 4.621,
-  "eval_hostname_only": {
-    "f1": 0.6906077348066298,
-    "precision": 0.8802816901408451,
-    "recall": 0.5681818181818182,
-    "accuracy": 0.8328358208955224,
-    "false_positive_rate": 0.03777777777777778,
-    "roc_auc": 0.8406161616161616,
-    "brier": 0.12678969445453103,
-    "ece": 0.024838852347031596
-  },
-  "eval_hostname_plus_age": {
-    "f1": 0.7440633245382586,
-    "precision": 0.8867924528301887,
-    "recall": 0.6409090909090909,
-    "accuracy": 0.8552238805970149,
-    "false_positive_rate": 0.04,
-    "roc_auc": 0.8897676767676767,
-    "brier": 0.11057624766410996,
-    "ece": 0.025943130322029353
-  },
-  "median_age_days_eval": {
-    "phishing": 205.0,
-    "legit": 5318.999999999999
+  "age": {
+    "fit_rows": 512,
+    "eval_rows": 501,
+    "weights": {
+      "s2_logit": 0.761,
+      "log_age_days": -0.259,
+      "age_lt_30d": 0.838,
+      "age_lt_1y": -0.465
+    },
+    "address_only": {
+      "f1": 0.5955056179775281,
+      "precision": 0.7794117647058824,
+      "recall": 0.4818181818181818,
+      "accuracy": 0.8562874251497006,
+      "false_positive_rate": 0.03836317135549872,
+      "roc_auc": 0.8862590095326668,
+      "brier": 0.10080627234361354,
+      "ece": 0.027882072522413894
+    },
+    "with_deep_check": {
+      "f1": 0.6022727272727273,
+      "precision": 0.803030303030303,
+      "recall": 0.4818181818181818,
+      "accuracy": 0.8602794411177644,
+      "false_positive_rate": 0.03324808184143223,
+      "roc_auc": 0.8981399674494304,
+      "brier": 0.09610944747465848,
+      "ece": 0.029488094008864388
+    }
   }
 }

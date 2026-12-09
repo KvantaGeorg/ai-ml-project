@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>SCN · Where the model is wrong</title><link rel="stylesheet" href="style.css?v=v6.12"></head>
+<body class="errors-page">
+<header><a class="brand wordmark" href="./">SCN<i>.</i></a><nav><a href="./">Scanner</a></nav></header>
+<main class="section">
+<p class="eyebrow"><span class="dot"></span> Error analysis</p>
+<h2 class="errors-title">Where the model is wrong, and why</h2>
+<p class="muted">Live model (v6 + learned stage 2) on the fresh holdout: about 10,600 sites it never saw in training, threshold 0.5. The addresses below are shown as text and are not links. Do not visit the phishing ones.</p>
+<div class="errors-grid" id="summary"></div>
+<h3>Label noise in the test set</h3>
+<p class="muted" id="noise"></p>
+<h3>Most confident false alarms</h3>
+<p class="muted">Legitimate according to the test set, but scored as phishing.</p>
+<table class="err-table" id="fa"></table>
+<h3>Most confident misses</h3>
+<p class="muted">Phishing, scored as safe. "Text" is how much the address itself raises (+) or lowers (−) the risk in log-odds; "Popularity" is the same for the site's Tranco rank.</p>
+<table class="err-table" id="miss"></table>
+</main>
+<script src="errors.js?v=v6.12"></script>
+</body></html>

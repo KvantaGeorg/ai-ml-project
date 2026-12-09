@@ -22,3 +22,10 @@ reports/test_predictions.csv
 *.log
 .claude/
 reports/consultation_status.txt
+
+# experiment model snapshots (v4..v7): kept locally, the live model is model/ + scn/model/
+model/v*/
+model/stage2_v6.json
+# private defence notes, never committed (public repo)
+docs/DEFENCE.md
+reports/parity_reference.csv
