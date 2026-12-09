@@ -75,7 +75,19 @@ were mostly spam sites, so they were not used.
 
 The models run in the browser. The deep check sends only the link to the server, which reads headers only, never the
 page; the link and IP are not stored. "Wrong result?" answers store only the hostname, score, verdict, model version,
-answer and day (no IP, no path).
+answer, day and a daily-changing voter id (an HMAC of the IP that cannot be turned back into it; no IP, no path).
+
+## User feedback and data poisoning
+
+Answers are candidates, never labels. Three layers:
+1. **Collection** (`scn/api/feedback.js`): one answer per person per site per day, 30 answers per person per day,
+   only from the SCN page (Origin check).
+2. **Review** (`scripts/curate_feedback.py`): "phishing" is accepted only with independent confirmation (phishing feed
+   or a domain younger than 30 days); "safe", the direction an attacker would use, only for Tranco top-100k sites with
+   at least 3 different people, and it is rejected when a feed lists the site. Bursts and disagreements go to a person.
+   Each accepted site adds one training row; nothing from feedback enters a test set.
+3. **Promotion gate** (`scripts/promotion_gate.py`): a retrained model replaces the live one only if it is not worse on
+   any fixed test set (holdout, PhiUSIIL, subdomains, later phishing, lookalikes).
 
 ## Reproduce
 

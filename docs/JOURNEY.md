@@ -504,3 +504,30 @@ The rule still wins on synthetic lookalikes. Kept only as a UI safety net: a loo
 parity) + Python core tests on every push. Browser weights stored with 4 significant digits (~float16): gzip
 913 → 762 KB, no verdict changes. `scripts/rebuild_all.sh` rebuilds everything in order. `docs/MODEL_CARD.md`.
 Experiment folders `model/v4..v7` and `docs/DEFENCE.md` are in `.gitignore`.
+
+### Feedback storage live (9 Dec)
+Vercel Storage → Upstash for Redis, **Free** plan (500k commands/month, 250 MB, no card), database `scn-feedback`,
+region iad1 (same as the Vercel functions), connected to project scn (Production + Preview) → env `KV_REST_API_*`.
+After a redeploy `/api/feedback` answers 202 and stores the answer. One self-test row (`model: "selftest"`) is
+filtered out by `scripts/pull_feedback.py`. User answers are candidates for training, never trusted labels: they are
+checked against feeds / domain age / popularity before use, and a new model ships only if it is not worse on the
+fixed test sets (protection against data poisoning).
+
+### Feedback abuse protection (9 Dec)
+Can the model learn from the button? Not by itself, on purpose: otherwise a scammer could vote "safe" on their own
+phishing site a thousand times (data poisoning). Three layers instead:
+- Server: one answer per person per site per day (Redis SET NX), 30 per person per day, Origin check. A person = a
+  daily-changing HMAC of the IP; the IP itself is never stored. Tested with an in-memory Redis (`feedback.test.js`).
+- `scripts/curate_feedback.py`: accept / review / reject per site. "Phishing" needs a feed or a <30-day domain; "safe"
+  needs Tranco top-100k and 3+ different people, and is rejected if a feed lists the host (exact host, so phishing on
+  sites.google.com does not block google.com). Bursts (20+ a day) and disagreement (minority >= 25%) go to review.
+  Checked on 7 made-up cases: popular site with 3 voters accepted, feed-listed site voted "safe" rejected, burst and
+  disagreement sent to review, test-set domain rejected.
+- `scripts/promotion_gate.py` + `reports/live_baseline.json`: `rebuild_all.sh` stops before export if the new model is
+  worse than the live one on any fixed test set (checked: +5 points of subdomain false alarms -> not promoted).
+
+### Repository housekeeping (9 Dec)
+- Short README; repo description and website now point to SCN (https://scn.qntm.lt).
+- Commit history rewritten to drop the AI co-author lines (files unchanged; backup bundle kept locally in data/backup).
+- `main` is protected by a ruleset: no deletion, no force push, and a commit can reach `main` only after both CI jobs
+  passed on it. Workflow: push to `v6`, wait for green CI, fast-forward `main`.

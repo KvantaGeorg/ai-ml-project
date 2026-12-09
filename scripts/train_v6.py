@@ -55,7 +55,7 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--phiusiil', type=int, default=60000); ap.add_argument('--oversample', type=int, default=3)
     ap.add_argument('--subs', type=int, default=0, help='max subdomains in training (0 = all)')
     ap.add_argument('--pair', action='store_true', help='also add the bare main domain of each training subdomain as legitimate')
-    ap.add_argument('--extra-phish', default='', help='csv of new phishing to add to training (v7: first feed snapshot)')
+    ap.add_argument('--extra-phish', default='', help='labelled csv (url,label,domain) added to training: v7 feed snapshot, or reviewed user feedback')
     ap.add_argument('--extra-oversample', type=int, default=2)
     ap.add_argument('--tag', default='v6'); ap.add_argument('--promote', action='store_true'); a = ap.parse_args()
     global OUT; OUT = ROOT / 'model' / a.tag

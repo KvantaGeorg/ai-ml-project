@@ -1,0 +1,11 @@
+{
+ "fresh_holdout (optimistic for popularity)/f1": 0.875,
+ "fresh_holdout (optimistic for popularity)/false_alarms": 0.0542,
+ "fresh_holdout (optimistic for popularity)/auc": 0.959,
+ "phiusiil_test (fair for popularity)/f1": 0.748,
+ "phiusiil_test (fair for popularity)/false_alarms": 0.04,
+ "legit_subdomains_test/flagged": 0.024,
+ "temporal_new_phishing/caught": 0.903,
+ "synthetic_unseen_brands/lookalikes_caught": 0.934,
+ "synthetic_unseen_brands/official_flagged": 0.02
+}

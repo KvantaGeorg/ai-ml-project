@@ -76,7 +76,7 @@ async function tick(ticket){
   timer=setTimeout(()=>tick(ticket),40);
 }
 let lastData=null,deepModel=null;
-fetch('model/deepcheck.json?v=v6.12').then(r=>r.ok?r.json():null).then(j=>deepModel=j).catch(()=>{});
+fetch('model/deepcheck.json?v=v6.13').then(r=>r.ok?r.json():null).then(j=>deepModel=j).catch(()=>{});
 // Learned deep check: hostname ensemble + domain age (RDAP), fitted on fresh data where the age is known.
 // Learned deep check (scripts/train_deepcheck.py): stage-2 address score + domain age, fitted on fresh data.
 // Certificate facts were tested too and added nothing on top of stage 2, so they are shown but not used in the score.
@@ -174,9 +174,9 @@ $('feedback').addEventListener('click',async e=>{
   const item={host:fb.host,score:fb.score==null?null:Math.round(fb.score*1000)/1000,verdict:fb.level,label:b.dataset.label,model:SCN.version||'v6',at:new Date().toISOString().slice(0,10)};
   $('feedback').querySelectorAll('button').forEach(x=>x.disabled=true);
   try{const k='scn-feedback',l=JSON.parse(localStorage.getItem(k)||'[]');l.push(item);localStorage.setItem(k,JSON.stringify(l.slice(-200)));}catch{}
-  let sent=false;try{const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});sent=r.ok;}catch{}
+  let sent=false,dup=false,limit=false;try{const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(item)});sent=r.ok;limit=r.status===429;if(r.ok)dup=!!(await r.json()).duplicate;}catch{}
   $('feedback').querySelectorAll('button').forEach(x=>x.hidden=true);const t=$('feedback-thanks');t.hidden=false;
-  t.textContent=sent?'Thank you. Your answer will help train the next model.':'Thank you. Saved on this device (the server could not take it right now).';
+  t.textContent=dup?'You already answered for this site today. Thank you!':sent?'Thank you. We check every answer before it helps train the next model.':limit?'Thank you. You reached today\'s limit of answers; this one is saved on this device.':'Thank you. Saved on this device (the server could not take it right now).';
 });
 async function check(url){
   const request=++requestNumber; status('Checking the address…');$('result').hidden=true;
@@ -229,7 +229,7 @@ $('phone-button').onclick=async()=>{
 };
 $('close-phone').onclick=()=>$('phone-dialog').close();
 $('copy-link').onclick=async()=>{try{await navigator.clipboard.writeText(phoneURL);$('phone-message').textContent='Link copied.';}catch{$('phone-message').textContent=phoneURL;}};
-async function evidence(){try{const r=await fetch('model/evidence.json?v=v6.12');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4,v5=d.v5.sets,v6=d.v6.sets,sub=v6.legit_subdomains_test;window.SCN_EVIDENCE=d;strictInfo();
+async function evidence(){try{const r=await fetch('model/evidence.json?v=v6.13');if(!r.ok)return;const d=await r.json();const v3=d.v3.sets,v4=d.v4,v5=d.v5.sets,v6=d.v6.sets,sub=v6.legit_subdomains_test;window.SCN_EVIDENCE=d;strictInfo();
  const body=$('mtable').querySelector('tbody');const f=x=>x.toFixed(3);
  const rows=[...['CNN','Transformer','Logistic regression'].map(n=>[n+' (v6)',v6.phiusiil_test['v6_'+n],v6.fresh_holdout['v6_'+n]]),['Ensemble v3 (calibrated on PhiUSIIL)',v4.phiusiil_test.v3,v4.holdout.v3],['Ensemble v4 (re-calibrated on fresh data)',v4.phiusiil_test.v4,v4.holdout.v4],['Ensemble v5 (retrained with fresh data + lookalikes)',v5.phiusiil_test.v5_ensemble,v5.fresh_holdout.v5_ensemble,sub['v5_flagged_at_0.5']],['Ensemble v6 (+ real subdomains of popular sites)',v6.phiusiil_test.v6_ensemble,v6.fresh_holdout.v6_ensemble,sub['v6_flagged_at_0.5']]];
  const s2=d.stage2&&d.stage2.sets,D='D. stage 2 (learned, no rules)';

@@ -19,8 +19,14 @@ step "3. legitimate subdomains (hard negatives)";                        $PY scr
 step "4. allowlist (now only an input to the ablation) and Why-panel statistics"
 $PY scripts/build_allowlist.py; $PY scripts/build_signals.py
 step "5. base models: CNN, transformer, TF-IDF LR + calibrated ensemble (v6b recipe)"
-$PY scripts/train_v6.py --subs 16000 --pair --tag v6b --promote
+# reviewed user feedback (scripts/pull_feedback.py -> curate_feedback.py) joins training, one row per site
+EXTRA=(); [[ -s data/processed/feedback_accepted.csv ]] && EXTRA=(--extra-phish data/processed/feedback_accepted.csv --extra-oversample 1)
+$PY scripts/train_v6.py --subs 16000 --pair --tag v6b --promote ${EXTRA[@]+"${EXTRA[@]}"}
 step "6. learned stage 2 (popularity + brand features) and the rules-vs-learning ablation"; $PY scripts/train_stage2.py
+step "6b. promotion gate: the new model must not be worse than the live one on any fixed test set"
+if ! $PY scripts/promotion_gate.py; then
+  [[ "${FORCE:-0}" == "1" ]] || { echo "Stopped before export. Restore with: git checkout model/ scn/model/  (or FORCE=1 to override)"; exit 1; }
+fi
 step "7. deep check: RDAP domain age + TLS facts, learned fusion"
 [[ -f data/raw/rdap_cache.json ]] || $PY scripts/collect_rdap.py
 [[ -f data/raw/tls_cache.json ]] || $PY scripts/collect_tls.py
