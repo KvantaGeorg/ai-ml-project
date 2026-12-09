@@ -7,7 +7,9 @@ Scan a QR code and see where it leads before you open it. Live: **https://scn.qn
 - Deep check (server): phishing feeds, domain age, HTTPS certificate, redirect chain.
 - Non-link QR codes (Wi-Fi, SEPA payment, phone, SMS, crypto) are explained instead of scored.
 
-Fresh 2026 holdout: F1 0.875, ROC AUC 0.959, 5.4% false alarms; 90% of phishing reported after training is caught.
+PhiUSIIL test (2024, the fair set): F1 0.748, ROC AUC 0.874, 4.0% false alarms. Fresh 2026 holdout: F1 0.875, ROC AUC 0.959,
+5.4% false alarms (optimistic: its safe sites come from the same popularity list the model uses). 90% of phishing
+reported after training is caught.
 Details and limits: [model card](docs/MODEL_CARD.md) · [project journey](docs/JOURNEY.md) · [where it fails](https://scn.qntm.lt/errors).
 
 ## Run locally

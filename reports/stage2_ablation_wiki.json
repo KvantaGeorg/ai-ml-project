@@ -1,0 +1,251 @@
+{
+ "features": [
+  "z",
+  "ranked",
+  "pop_bare",
+  "pop_sub",
+  "z_x_pop",
+  "brand_bad",
+  "brand_tld"
+ ],
+ "weights": {
+  "z": 1.144,
+  "ranked": -1.529,
+  "pop_bare": -0.54,
+  "pop_sub": 1.699,
+  "z_x_pop": 0.087,
+  "brand_bad": 1.045,
+  "brand_tld": -0.719
+ },
+ "intercept": 0.146,
+ "fit_rows": 50646,
+ "fit_phishing_share": 0.34134524639459396,
+ "abused_domains": 361,
+ "sets": {
+  "phiusiil_test (fair for popularity)": {
+   "rows": 34649,
+   "A. models only": {
+    "f1": 0.745,
+    "recall": 0.607,
+    "false_alarms": 0.0164,
+    "auc": 0.88,
+    "ece": 0.056
+   },
+   "B. + known-domain rule": {
+    "f1": 0.745,
+    "recall": 0.607,
+    "false_alarms": 0.0163,
+    "auc": null,
+    "ece": null
+   },
+   "C. + subdomain trust rule": {
+    "f1": 0.745,
+    "recall": 0.607,
+    "false_alarms": 0.0163,
+    "auc": null,
+    "ece": null
+   },
+   "D. stage 2 (learned, no rules)": {
+    "f1": 0.746,
+    "recall": 0.613,
+    "false_alarms": 0.0212,
+    "auc": 0.879,
+    "ece": 0.064
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "f1": 0.749,
+    "recall": 0.617,
+    "false_alarms": 0.0217,
+    "auc": null,
+    "ece": null
+   },
+   "E. stage 2 + brand features (learned)": {
+    "f1": 0.747,
+    "recall": 0.613,
+    "false_alarms": 0.0211,
+    "auc": 0.879,
+    "ece": 0.064
+   },
+   "phishing_passed_by_rules_caught_by_stage2": 191,
+   "examples_caught": [
+    "t-mobile-sso.net",
+    "fotografia360.agency",
+    "tcpw7mwm.dreamwp.com",
+    "att-5471.formaloo.net",
+    "handyman.macleannsw.com",
+    "onedrivebusiness.com",
+    "us-news.online",
+    "clgserv.pro",
+    "sussexscaffoldingsupplies.co.uk",
+    "ahmadi.tk"
+   ],
+   "legit_blocked_by_stage2_not_rules": 115
+  },
+  "fresh_holdout (optimistic for popularity)": {
+   "rows": 10683,
+   "A. models only": {
+    "f1": 0.865,
+    "recall": 0.805,
+    "false_alarms": 0.0573,
+    "auc": 0.928,
+    "ece": 0.011
+   },
+   "B. + known-domain rule": {
+    "f1": 0.868,
+    "recall": 0.805,
+    "false_alarms": 0.0497,
+    "auc": null,
+    "ece": null
+   },
+   "C. + subdomain trust rule": {
+    "f1": 0.868,
+    "recall": 0.805,
+    "false_alarms": 0.0497,
+    "auc": null,
+    "ece": null
+   },
+   "D. stage 2 (learned, no rules)": {
+    "f1": 0.874,
+    "recall": 0.808,
+    "false_alarms": 0.0422,
+    "auc": 0.956,
+    "ece": 0.039
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "f1": 0.874,
+    "recall": 0.81,
+    "false_alarms": 0.0437,
+    "auc": null,
+    "ece": null
+   },
+   "E. stage 2 + brand features (learned)": {
+    "f1": 0.874,
+    "recall": 0.808,
+    "false_alarms": 0.0418,
+    "auc": 0.956,
+    "ece": 0.039
+   }
+  },
+  "legit_subdomains_test": {
+   "rows": 7923,
+   "A. models only": {
+    "flagged": 0.064
+   },
+   "B. + known-domain rule": {
+    "flagged": 0.064
+   },
+   "C. + subdomain trust rule": {
+    "flagged": 0.049
+   },
+   "D. stage 2 (learned, no rules)": {
+    "flagged": 0.031
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "flagged": 0.039
+   },
+   "E. stage 2 + brand features (learned)": {
+    "flagged": 0.032
+   }
+  },
+  "temporal_new_phishing": {
+   "rows": 679,
+   "A. models only": {
+    "caught": 0.897
+   },
+   "B. + known-domain rule": {
+    "caught": 0.897
+   },
+   "C. + subdomain trust rule": {
+    "caught": 0.897
+   },
+   "D. stage 2 (learned, no rules)": {
+    "caught": 0.897
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "caught": 0.898
+   },
+   "E. stage 2 + brand features (learned)": {
+    "caught": 0.894
+   }
+  },
+  "synthetic_unseen_brands": {
+   "rows": 1049,
+   "A. models only": {
+    "lookalikes_caught": 0.86,
+    "official_flagged": 0.02
+   },
+   "B. + known-domain rule": {
+    "lookalikes_caught": 0.86,
+    "official_flagged": 0.02
+   },
+   "C. + subdomain trust rule": {
+    "lookalikes_caught": 0.86,
+    "official_flagged": 0.0
+   },
+   "D. stage 2 (learned, no rules)": {
+    "lookalikes_caught": 0.869,
+    "official_flagged": 0.02
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "lookalikes_caught": 0.981,
+    "official_flagged": 0.02
+   },
+   "E. stage 2 + brand features (learned)": {
+    "lookalikes_caught": 0.929,
+    "official_flagged": 0.02
+   }
+  },
+  "wikidata_legit (not from Tranco)": {
+   "rows": 6300,
+   "A. models only": {
+    "flagged": 0.026
+   },
+   "B. + known-domain rule": {
+    "flagged": 0.026
+   },
+   "C. + subdomain trust rule": {
+    "flagged": 0.026
+   },
+   "D. stage 2 (learned, no rules)": {
+    "flagged": 0.034
+   },
+   "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+    "flagged": 0.035
+   },
+   "E. stage 2 + brand features (learned)": {
+    "flagged": 0.033
+   },
+   "in_popularity_table": 0.05,
+   "flagged_if_not_in_table": 0.035,
+   "flagged_if_in_table": 0.0,
+   "with_holdout_phishing": {
+    "stage2": {
+     "f1": 0.875,
+     "auc": 0.931
+    },
+    "models_only": {
+     "f1": 0.877,
+     "auc": 0.937
+    }
+   }
+  }
+ },
+ "thresholds": {
+  "0.15": {
+   "recall": 0.9302282080059858,
+   "false_alarms": 0.2203485103991006
+  },
+  "0.3": {
+   "recall": 0.8565282454171343,
+   "false_alarms": 0.09762038598463556
+  },
+  "0.5": {
+   "recall": 0.8082678638234194,
+   "false_alarms": 0.04178377365561177
+  },
+  "0.7": {
+   "recall": 0.7682379349046016,
+   "false_alarms": 0.02023608768971332
+  }
+ }
+}

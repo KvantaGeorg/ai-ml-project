@@ -15,7 +15,8 @@ CHECKS = [('fresh_holdout (optimistic for popularity)', 'f1', 'up', .005), ('fre
           ('fresh_holdout (optimistic for popularity)', 'auc', 'up', .005), ('phiusiil_test (fair for popularity)', 'f1', 'up', .005),
           ('phiusiil_test (fair for popularity)', 'false_alarms', 'down', .005), ('legit_subdomains_test', 'flagged', 'down', .005),
           ('temporal_new_phishing', 'caught', 'up', .01), ('synthetic_unseen_brands', 'lookalikes_caught', 'up', .01),
-          ('synthetic_unseen_brands', 'official_flagged', 'down', .01)]
+          ('synthetic_unseen_brands', 'official_flagged', 'down', .01),
+          ('wikidata_legit (not from Tranco)', 'flagged', 'down', .005)]
 
 
 def numbers(path, key=LIVE):

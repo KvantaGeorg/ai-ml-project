@@ -7,5 +7,6 @@
  "legit_subdomains_test/flagged": 0.024,
  "temporal_new_phishing/caught": 0.903,
  "synthetic_unseen_brands/lookalikes_caught": 0.934,
- "synthetic_unseen_brands/official_flagged": 0.02
+ "synthetic_unseen_brands/official_flagged": 0.02,
+ "wikidata_legit (not from Tranco)/flagged": 0.059
 }

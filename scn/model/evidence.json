@@ -1079,20 +1079,18 @@
    "ranked",
    "pop_bare",
    "pop_sub",
-   "abused_sub",
    "z_x_pop",
    "brand_bad",
    "brand_tld"
   ],
   "weights": {
    "z": 1.1,
-   "ranked": -2.451,
+   "ranked": -2.449,
    "pop_bare": -0.465,
-   "pop_sub": 1.411,
-   "abused_sub": -0.183,
+   "pop_sub": 1.401,
    "z_x_pop": 0.314,
-   "brand_bad": 0.739,
-   "brand_tld": -1.13
+   "brand_bad": 0.742,
+   "brand_tld": -1.123
   },
   "intercept": 0.483,
   "fit_rows": 44346,
@@ -1271,6 +1269,40 @@
      "lookalikes_caught": 0.934,
      "official_flagged": 0.02
     }
+   },
+   "wikidata_legit (not from Tranco)": {
+    "rows": 6300,
+    "A. models only": {
+     "flagged": 0.026
+    },
+    "B. + known-domain rule": {
+     "flagged": 0.026
+    },
+    "C. + subdomain trust rule": {
+     "flagged": 0.026
+    },
+    "D. stage 2 (learned, no rules)": {
+     "flagged": 0.059
+    },
+    "D+. stage 2 + lookalike rule (live until 9 Dec, approx.)": {
+     "flagged": 0.06
+    },
+    "E. stage 2 + brand features (learned)": {
+     "flagged": 0.059
+    },
+    "in_popularity_table": 0.05,
+    "flagged_if_not_in_table": 0.062,
+    "flagged_if_in_table": 0.0,
+    "with_holdout_phishing": {
+     "stage2": {
+      "f1": 0.869,
+      "auc": 0.926
+     },
+     "models_only": {
+      "f1": 0.877,
+      "auc": 0.937
+     }
+    }
    }
   },
   "thresholds": {
@@ -1292,6 +1324,200 @@
    }
   }
  },
+ "parts": {
+  "no address model (popularity + brand only)": {
+   "phiusiil_test": {
+    "f1": 0.05,
+    "auc": 0.511,
+    "false_alarms": 0.001
+   },
+   "fresh_holdout": {
+    "f1": 0.206,
+    "auc": 0.84,
+    "false_alarms": 0.002
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.008
+   },
+   "temporal_new_phishing": {
+    "caught": 0.131
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.933
+   },
+   "wikidata_legit": {
+    "flagged": 0.001
+   }
+  },
+  "all three (live recipe)": {
+   "phiusiil_test": {
+    "f1": 0.748,
+    "auc": 0.874,
+    "false_alarms": 0.04
+   },
+   "fresh_holdout": {
+    "f1": 0.875,
+    "auc": 0.959,
+    "false_alarms": 0.054
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.024
+   },
+   "temporal_new_phishing": {
+    "caught": 0.903
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.934
+   },
+   "wikidata_legit": {
+    "flagged": 0.059
+   }
+  },
+  "without Transformer": {
+   "phiusiil_test": {
+    "f1": 0.737,
+    "auc": 0.868,
+    "false_alarms": 0.043
+   },
+   "fresh_holdout": {
+    "f1": 0.876,
+    "auc": 0.959,
+    "false_alarms": 0.054
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.029
+   },
+   "temporal_new_phishing": {
+    "caught": 0.907
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.927
+   },
+   "wikidata_legit": {
+    "flagged": 0.055
+   }
+  },
+  "without CNN": {
+   "phiusiil_test": {
+    "f1": 0.753,
+    "auc": 0.872,
+    "false_alarms": 0.047
+   },
+   "fresh_holdout": {
+    "f1": 0.875,
+    "auc": 0.958,
+    "false_alarms": 0.059
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.022
+   },
+   "temporal_new_phishing": {
+    "caught": 0.901
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.931
+   },
+   "wikidata_legit": {
+    "flagged": 0.079
+   }
+  },
+  "without logistic regression": {
+   "phiusiil_test": {
+    "f1": 0.721,
+    "auc": 0.849,
+    "false_alarms": 0.039
+   },
+   "fresh_holdout": {
+    "f1": 0.866,
+    "auc": 0.955,
+    "false_alarms": 0.046
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.03
+   },
+   "temporal_new_phishing": {
+    "caught": 0.882
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.926
+   },
+   "wikidata_legit": {
+    "flagged": 0.056
+   }
+  },
+  "CNN only": {
+   "phiusiil_test": {
+    "f1": 0.711,
+    "auc": 0.839,
+    "false_alarms": 0.044
+   },
+   "fresh_holdout": {
+    "f1": 0.863,
+    "auc": 0.954,
+    "false_alarms": 0.047
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.031
+   },
+   "temporal_new_phishing": {
+    "caught": 0.885
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.922
+   },
+   "wikidata_legit": {
+    "flagged": 0.057
+   }
+  },
+  "Transformer only": {
+   "phiusiil_test": {
+    "f1": 0.664,
+    "auc": 0.817,
+    "false_alarms": 0.047
+   },
+   "fresh_holdout": {
+    "f1": 0.852,
+    "auc": 0.947,
+    "false_alarms": 0.048
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.031
+   },
+   "temporal_new_phishing": {
+    "caught": 0.838
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.945
+   },
+   "wikidata_legit": {
+    "flagged": 0.096
+   }
+  },
+  "logistic regression only": {
+   "phiusiil_test": {
+    "f1": 0.726,
+    "auc": 0.856,
+    "false_alarms": 0.067
+   },
+   "fresh_holdout": {
+    "f1": 0.873,
+    "auc": 0.956,
+    "false_alarms": 0.07
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.03
+   },
+   "temporal_new_phishing": {
+    "caught": 0.903
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.924
+   },
+   "wikidata_legit": {
+    "flagged": 0.086
+   }
+  }
+ },
  "deepcheck": {
   "answered_share_holdout": null,
   "cert": {
@@ -1299,10 +1525,10 @@
    "eval_rows": 8521,
    "weights": {
     "s2_logit": 0.885,
-    "tls_ok": 0.363,
-    "untrusted": 0.021,
-    "free_ca": -0.306,
-    "log_cert_days": -0.041
+    "tls_ok": 0.324,
+    "untrusted": -0.018,
+    "free_ca": -0.298,
+    "log_cert_days": -0.037
    },
    "address_only": {
     "f1": 0.8797295540241841,
@@ -1310,19 +1536,19 @@
     "recall": 0.8334565163833456,
     "accuracy": 0.8914446661190001,
     "false_positive_rate": 0.05580457194083371,
-    "roc_auc": 0.958479306075812,
-    "brier": 0.07545592105629115,
-    "ece": 0.015851085316996166
+    "roc_auc": 0.9584727355769544,
+    "brier": 0.07545796179927983,
+    "ece": 0.015841918164328533
    },
    "with_deep_check": {
-    "f1": 0.8793551742069683,
-    "precision": 0.9309110927608037,
-    "recall": 0.833210150283321,
-    "accuracy": 0.8910925947658725,
+    "f1": 0.8795008449239569,
+    "precision": 0.9309301045679692,
+    "recall": 0.8334565163833456,
+    "accuracy": 0.8912099518835818,
     "false_positive_rate": 0.05625280143433438,
-    "roc_auc": 0.9584328708695995,
-    "brier": 0.07558114753942073,
-    "ece": 0.016758860117865843
+    "roc_auc": 0.958430662298555,
+    "brier": 0.07556662441424321,
+    "ece": 0.016765605433766907
    }
   },
   "cert_age": {
@@ -1330,13 +1556,13 @@
    "eval_rows": 501,
    "weights": {
     "s2_logit": 0.764,
-    "tls_ok": 0.186,
-    "untrusted": -0.418,
-    "free_ca": -0.242,
-    "log_cert_days": -0.066,
-    "log_age_days": -0.269,
-    "age_lt_30d": 0.827,
-    "age_lt_1y": -0.48
+    "tls_ok": 0.183,
+    "untrusted": -0.416,
+    "free_ca": -0.237,
+    "log_cert_days": -0.065,
+    "log_age_days": -0.267,
+    "age_lt_30d": 0.829,
+    "age_lt_1y": -0.474
    },
    "address_only": {
     "f1": 0.5955056179775281,
@@ -1344,9 +1570,9 @@
     "recall": 0.4818181818181818,
     "accuracy": 0.8562874251497006,
     "false_positive_rate": 0.03836317135549872,
-    "roc_auc": 0.8862590095326668,
-    "brier": 0.10080627234361354,
-    "ece": 0.027882072522413894
+    "roc_auc": 0.8862357591257847,
+    "brier": 0.10080585152342578,
+    "ece": 0.02790381581710672
    },
    "with_deep_check": {
     "f1": 0.5828571428571429,
@@ -1354,9 +1580,9 @@
     "recall": 0.4636363636363636,
     "accuracy": 0.8542914171656687,
     "false_positive_rate": 0.03580562659846547,
-    "roc_auc": 0.897884212973727,
-    "brier": 0.09677437580880013,
-    "ece": 0.031933997223627573
+    "roc_auc": 0.8979772146012556,
+    "brier": 0.09678330651964083,
+    "ece": 0.034743420910459295
    }
   },
   "age": {
@@ -1365,8 +1591,8 @@
    "weights": {
     "s2_logit": 0.761,
     "log_age_days": -0.259,
-    "age_lt_30d": 0.838,
-    "age_lt_1y": -0.465
+    "age_lt_30d": 0.839,
+    "age_lt_1y": -0.464
    },
    "address_only": {
     "f1": 0.5955056179775281,
@@ -1374,9 +1600,9 @@
     "recall": 0.4818181818181818,
     "accuracy": 0.8562874251497006,
     "false_positive_rate": 0.03836317135549872,
-    "roc_auc": 0.8862590095326668,
-    "brier": 0.10080627234361354,
-    "ece": 0.027882072522413894
+    "roc_auc": 0.8862357591257847,
+    "brier": 0.10080585152342578,
+    "ece": 0.02790381581710672
    },
    "with_deep_check": {
     "f1": 0.6022727272727273,
@@ -1385,8 +1611,8 @@
     "accuracy": 0.8602794411177644,
     "false_positive_rate": 0.03324808184143223,
     "roc_auc": 0.8981399674494304,
-    "brier": 0.09610944747465848,
-    "ece": 0.029488094008864388
+    "brier": 0.09611021242240349,
+    "ece": 0.02950537571027959
    }
   }
  },

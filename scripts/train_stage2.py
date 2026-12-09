@@ -9,8 +9,9 @@ model as FEATURES and lets it learn the weights:
   pop_bare     popularity (log rank, 0..1) when the host IS the domain (swedbank.lt)
   pop_sub      popularity when the host is a subdomain of it (ib.swedbank.lt, sites.google.com)
   z_x_pop      address score × popularity: lets popularity soften (or not) a strong text signal
-  abused_sub   a subdomain of a domain where phishing was seen on subdomains in TRAINING phishing data
-               (PhiUSIIL train + fresh_train only; the holdout, test sets and new snapshots are not used)
+  brand_bad    the address imitates a brand (homoglyph, brand name inside another domain, one-letter typo)
+  brand_tld    a brand name with another ending (amazon.de): mostly real national sites
+  (abused_sub, used until 9 Dec, is only kept for the old configurations in the ablation)
 There is deliberately no plain "has a subdomain" feature: PhiUSIIL carries the subdomain = phishing shortcut that
 v6 removed, and the address text (z) already sees the subdomain.
 Popularity table: Tranco top 100k + .lt domains in the top 300k (what the app can ship).
@@ -39,8 +40,9 @@ from src.preprocessing import extract
 ROOT = Path(__file__).resolve().parents[1]
 P = ROOT / 'data/processed'
 GLOBAL_TOP, LT_TOP, CAP = 100_000, 300_000, 300_000
-FEATURES = ['z', 'ranked', 'pop_bare', 'pop_sub', 'abused_sub', 'z_x_pop', 'brand_bad', 'brand_tld']
-FEATURES_V6 = FEATURES[:6]  # the stage 2 that went live on 8 Dec, kept for the comparison
+FEATURES = ['z', 'ranked', 'pop_bare', 'pop_sub', 'z_x_pop', 'brand_bad', 'brand_tld']
+# abused_sub was dropped on 9 Dec: it fired on 9 fitting rows (none phishing), so its weight was noise
+FEATURES_V6 = ['z', 'ranked', 'pop_bare', 'pop_sub', 'abused_sub', 'z_x_pop']  # the stage 2 that went live on 8 Dec, kept for the comparison
 sig = lambda x: 1 / (1 + np.exp(-x))
 
 
@@ -167,10 +169,18 @@ def main():
     used_by_v6 = set(sub_train.sample(16000, random_state=6).url)  # same draw as train_v6 --subs 16000
     sub_unused = sub_train[~sub_train.url.isin(used_by_v6)].sample(4000, random_state=2)
     old = pd.read_csv(P / 'val.csv')[['url', 'label']].assign(fresh=0)
-    new = pd.concat([parts[parts.part == 'fresh_stack'][['url', 'label']], sub_unused[['url', 'label']]]).assign(fresh=1)
+    # legitimate sites that are NOT from Tranco (Wikidata official websites): one half is a test set. With --wiki the
+    # other half is added to the fit, to teach stage 2 that "not in the popularity table" is normal for a small honest
+    # site. That is a CANDIDATE (written to *_wiki.json, live files untouched): see docs/MODEL_CARD.md.
+    wiki = pd.read_csv(P / 'wikidata_legit_test.csv'); wiki_fit, wiki_test = wiki.iloc[::2], wiki.iloc[1::2]
+    use_wiki = '--wiki' in sys.argv
+    new = pd.concat([parts[parts.part == 'fresh_stack'][['url', 'label']], sub_unused[['url', 'label']]] + ([wiki_fit[['url', 'label']]] if use_wiki else [])).assign(fresh=1)
     fit = pd.concat([old, new], ignore_index=True)
     # old (PhiUSIIL) and fresh rows get the same total weight: the fresh data is what users scan today
     w = np.where(fit.fresh == 1, 1.0, (fit.fresh == 1).sum() / (fit.fresh == 0).sum())
+    if use_wiki:  # the extra legitimate rows must not change the class balance (it would only move the threshold):
+        legit = ((fit.fresh == 1) & (fit.label == 0)).values  # fresh legitimate rows keep their old total weight
+        w[legit] *= (legit.sum() - len(wiki_fit)) / legit.sum(); w[fit.fresh.values == 0] = w[fit.fresh.values == 1].sum() / (fit.fresh == 0).sum()
     print('stage 2 fit rows', len(fit), 'phishing share', round(fit.label.mean(), 3), '| abused domains', len(abused), flush=True)
     F = frame(fit)
     lr = LogisticRegression(C=1.0, max_iter=2000).fit(F[FEATURES].values, F.label.values, sample_weight=w)
@@ -184,6 +194,7 @@ def main():
     seen = set(parts.domain) | set(subs.domain)
     sets = {'phiusiil_test (fair for popularity)': pd.read_csv(P / 'test.csv'), 'fresh_holdout (optimistic for popularity)': parts[parts.part == 'holdout'],
             'legit_subdomains_test': sub_test, 'temporal_new_phishing': temporal_set(seen), 'synthetic_unseen_brands': pd.read_csv(P / 'v5_synthetic_test.csv')}
+    sets['wikidata_legit (not from Tranco)'] = wiki_test
     res = {'features': FEATURES, 'weights': coef, 'intercept': round(float(lr.intercept_[0]), 3), 'fit_rows': len(fit),
            'fit_phishing_share': fit_share, 'abused_domains': len(abused), 'sets': {}}
     for name, df in sets.items():
@@ -202,6 +213,13 @@ def main():
                           'auc': round(roc_auc_score(y, p), 3) if k[:2] in ('A.', 'D.', 'E.') else None, 'ece': round(ece(y, p), 3) if k[:2] in ('A.', 'D.', 'E.') else None}
             else:
                 out[k] = {('flagged' if y[0] == 0 else 'caught'): round(float(pred.mean()), 3)}
+        if name.startswith('wikidata'):
+            out['in_popularity_table'] = round(float(D.ranked.mean()), 3)
+            out['flagged_if_not_in_table'] = round(float((p2[D.ranked == 0] >= .5).mean()), 3); out['flagged_if_in_table'] = round(float((p2[D.ranked == 1] >= .5).mean()), 3)
+            hold = frame(parts[(parts.part == 'holdout') & (parts.label == 1)])  # fair mixed set: 2026 phishing + these sites
+            yy = np.r_[np.ones(len(hold)), np.zeros(len(D))]; pp = np.r_[lr.predict_proba(hold[FEATURES].values)[:, 1], p2]; pa = np.r_[sig(hold.z.values), pz]
+            out['with_holdout_phishing'] = {'stage2': {'f1': round(f1_score(yy, pp >= .5), 3), 'auc': round(roc_auc_score(yy, pp), 3)},
+                                            'models_only': {'f1': round(f1_score(yy, pa >= .5), 3), 'auc': round(roc_auc_score(yy, pa), 3)}}
         if name.startswith('synthetic'):
             ph = y == 1
             out = {'rows': len(D), **{k: {'lookalikes_caught': round(float((p[ph] >= .5).mean()), 3), 'official_flagged': round(float((p[~ph] >= .5).mean()), 3)} for k, p in cfg.items()}}
@@ -216,6 +234,8 @@ def main():
         res['sets'][name] = out
         print(name, json.dumps({k: v for k, v in out.items() if not isinstance(v, list)}), flush=True)
 
+    if use_wiki:
+        (ROOT / 'reports/stage2_ablation_wiki.json').write_text(json.dumps(res, indent=1)); return
     json.dump({'features': FEATURES, 'coef': lr.coef_[0].tolist(), 'intercept': float(lr.intercept_[0]), 'cap_rank': CAP,
                'fit_phishing_share': fit_share, 'ensemble_version': ens.get('version'),
                'fitted_on': 'PhiUSIIL val (half the weight) + fresh_stack + 4k legitimate subdomains unused by v6 (other half)'}, open(ROOT / 'model/stage2.json', 'w'), indent=2)

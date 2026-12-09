@@ -531,3 +531,27 @@ phishing site a thousand times (data poisoning). Three layers instead:
 - Commit history rewritten to drop the AI co-author lines (files unchanged; backup bundle kept locally in data/backup).
 - `main` is protected by a ruleset: no deletion, no force push, and a commit can reach `main` only after both CI jobs
   passed on it. Workflow: push to `v6`, wait for green CI, fast-forward `main`.
+
+### Which parts earn their place (9 Dec)
+Two questions had no measured answer: "is it just a popularity list?" and "do you need three models?".
+`scripts/ablation_parts.py` rebuilds the whole pipeline without each part (live model untouched).
+- No address model at all: PhiUSIIL AUC 0.51, 13% of later phishing caught. So no, it is not a popularity list.
+  The same model gets AUC 0.84 on the fresh holdout: direct proof that the holdout flatters popularity (its safe
+  sites come from Tranco). README and model card now give the PhiUSIIL numbers first.
+- TF-IDF logistic regression is the strongest single model. Without the Transformer: PhiUSIIL F1 0.748 -> 0.737,
+  subdomain false alarms 2.4% -> 2.9%. Without the CNN: no clear change. All three stay for now (model freeze).
+- Negative weights: `brand_tld` is right (46 rows, 6.5% phishing); `abused_sub` is noise (9 rows) and should go.
+
+### A fair test for false alarms, and what it showed (9 Dec)
+- Removed `abused_sub` from stage 2 (noise: 9 rows). All metrics unchanged, promotion gate passed. Live as v6.14.
+- Tried to drop the CNN: F1 the same, but false alarms go up (PhiUSIIL 4.0% -> 4.7%, Wikidata sites 5.9% -> 7.9%), so
+  the gate says no. The earlier note "CNN: no clear change" was wrong: it looked at F1 only. CNN stays.
+- New test set of safe sites that is NOT from Tranco: 12,600 official websites from Wikidata (18 kinds of
+  organisations, 700 each, no domain from our data). Only 5% are in the popularity table.
+- Result: stage 2 raises false alarms on these sites, 2.6% -> 5.9%. With the 2026 holdout phishing, the models alone
+  are better than stage 2 (F1 0.877 vs 0.869). So the holdout really was flattering stage 2.
+- Candidate fix: fit stage 2 on half of the Wikidata sites too (class balance kept by weights). False alarms 5.9% ->
+  3.3% (Wikidata test half), 4.0% -> 2.1% (PhiUSIIL), 5.4% -> 4.2% (holdout); but real subdomains 2.4% -> 3.2%,
+  which fails the gate. A third weighting was tried once and was worse; we stopped there, because tuning weights by
+  looking at test sets is exactly what the holdout rule forbids. The candidate is reported, not promoted.
+- The evidence section of the site now marks the fresh columns as optimistic and shows both tables.

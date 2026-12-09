@@ -22,7 +22,9 @@ step "5. base models: CNN, transformer, TF-IDF LR + calibrated ensemble (v6b rec
 # reviewed user feedback (scripts/pull_feedback.py -> curate_feedback.py) joins training, one row per site
 EXTRA=(); [[ -s data/processed/feedback_accepted.csv ]] && EXTRA=(--extra-phish data/processed/feedback_accepted.csv --extra-oversample 1)
 $PY scripts/train_v6.py --subs 16000 --pair --tag v6b --promote ${EXTRA[@]+"${EXTRA[@]}"}
+[[ -f data/processed/wikidata_legit_test.csv ]] || $PY scripts/collect_wikidata_legit.py   # safe sites not from Tranco (test)
 step "6. learned stage 2 (popularity + brand features) and the rules-vs-learning ablation"; $PY scripts/train_stage2.py
+$PY scripts/ablation_parts.py   # which parts earn their place (measurement only)
 step "6b. promotion gate: the new model must not be worse than the live one on any fixed test set"
 if ! $PY scripts/promotion_gate.py; then
   [[ "${FORCE:-0}" == "1" ]] || { echo "Stopped before export. Restore with: git checkout model/ scn/model/  (or FORCE=1 to override)"; exit 1; }

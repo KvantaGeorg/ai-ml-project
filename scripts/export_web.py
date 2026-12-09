@@ -59,6 +59,7 @@ def main():
                 'v5': json.loads((ROOT / 'reports/metrics_v5.json').read_text()),
                 'v6': json.loads((ROOT / 'reports/metrics_v6.json').read_text()),
                 'stage2': json.loads((ROOT / 'reports/stage2_ablation.json').read_text()),
+                'parts': json.loads((ROOT / 'reports/ablation_parts.json').read_text())['configs'],
                 'deepcheck': json.loads((ROOT / 'reports/deepcheck_metrics.json').read_text()),
                 'failures': list(csv.DictReader((ROOT / 'reports/five_failures.csv').open()))}
     (OUT / 'model/evidence.json').write_text(json.dumps(evidence, indent=1))

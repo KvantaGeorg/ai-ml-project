@@ -1,0 +1,220 @@
+{
+ "configs": {
+  "no address model (popularity + brand only)": {
+   "phiusiil_test": {
+    "f1": 0.05,
+    "auc": 0.511,
+    "false_alarms": 0.001
+   },
+   "fresh_holdout": {
+    "f1": 0.206,
+    "auc": 0.84,
+    "false_alarms": 0.002
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.008
+   },
+   "temporal_new_phishing": {
+    "caught": 0.131
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.933
+   },
+   "wikidata_legit": {
+    "flagged": 0.001
+   }
+  },
+  "all three (live recipe)": {
+   "phiusiil_test": {
+    "f1": 0.748,
+    "auc": 0.874,
+    "false_alarms": 0.04
+   },
+   "fresh_holdout": {
+    "f1": 0.875,
+    "auc": 0.959,
+    "false_alarms": 0.054
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.024
+   },
+   "temporal_new_phishing": {
+    "caught": 0.903
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.934
+   },
+   "wikidata_legit": {
+    "flagged": 0.059
+   }
+  },
+  "without Transformer": {
+   "phiusiil_test": {
+    "f1": 0.737,
+    "auc": 0.868,
+    "false_alarms": 0.043
+   },
+   "fresh_holdout": {
+    "f1": 0.876,
+    "auc": 0.959,
+    "false_alarms": 0.054
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.029
+   },
+   "temporal_new_phishing": {
+    "caught": 0.907
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.927
+   },
+   "wikidata_legit": {
+    "flagged": 0.055
+   }
+  },
+  "without CNN": {
+   "phiusiil_test": {
+    "f1": 0.753,
+    "auc": 0.872,
+    "false_alarms": 0.047
+   },
+   "fresh_holdout": {
+    "f1": 0.875,
+    "auc": 0.958,
+    "false_alarms": 0.059
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.022
+   },
+   "temporal_new_phishing": {
+    "caught": 0.901
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.931
+   },
+   "wikidata_legit": {
+    "flagged": 0.079
+   }
+  },
+  "without logistic regression": {
+   "phiusiil_test": {
+    "f1": 0.721,
+    "auc": 0.849,
+    "false_alarms": 0.039
+   },
+   "fresh_holdout": {
+    "f1": 0.866,
+    "auc": 0.955,
+    "false_alarms": 0.046
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.03
+   },
+   "temporal_new_phishing": {
+    "caught": 0.882
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.926
+   },
+   "wikidata_legit": {
+    "flagged": 0.056
+   }
+  },
+  "CNN only": {
+   "phiusiil_test": {
+    "f1": 0.711,
+    "auc": 0.839,
+    "false_alarms": 0.044
+   },
+   "fresh_holdout": {
+    "f1": 0.863,
+    "auc": 0.954,
+    "false_alarms": 0.047
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.031
+   },
+   "temporal_new_phishing": {
+    "caught": 0.885
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.922
+   },
+   "wikidata_legit": {
+    "flagged": 0.057
+   }
+  },
+  "Transformer only": {
+   "phiusiil_test": {
+    "f1": 0.664,
+    "auc": 0.817,
+    "false_alarms": 0.047
+   },
+   "fresh_holdout": {
+    "f1": 0.852,
+    "auc": 0.947,
+    "false_alarms": 0.048
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.031
+   },
+   "temporal_new_phishing": {
+    "caught": 0.838
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.945
+   },
+   "wikidata_legit": {
+    "flagged": 0.096
+   }
+  },
+  "logistic regression only": {
+   "phiusiil_test": {
+    "f1": 0.726,
+    "auc": 0.856,
+    "false_alarms": 0.067
+   },
+   "fresh_holdout": {
+    "f1": 0.873,
+    "auc": 0.956,
+    "false_alarms": 0.07
+   },
+   "legit_subdomains_test": {
+    "flagged": 0.03
+   },
+   "temporal_new_phishing": {
+    "caught": 0.903
+   },
+   "synthetic_unseen_brands": {
+    "lookalikes_caught": 0.924
+   },
+   "wikidata_legit": {
+    "flagged": 0.086
+   }
+  }
+ },
+ "signs": {
+  "brand_bad": {
+   "rows_in_fit": 918,
+   "phishing_share": 0.946,
+   "mean_address_score": 0.898,
+   "phiusiil_test": 392,
+   "fresh_holdout": 651,
+   "legit_subdomains_test": 69,
+   "temporal_new_phishing": 89,
+   "synthetic_unseen_brands": 932,
+   "wikidata_legit": 5
+  },
+  "brand_tld": {
+   "rows_in_fit": 46,
+   "phishing_share": 0.065,
+   "mean_address_score": 0.312,
+   "phiusiil_test": 9,
+   "fresh_holdout": 71,
+   "legit_subdomains_test": 49,
+   "temporal_new_phishing": 4,
+   "synthetic_unseen_brands": 0,
+   "wikidata_legit": 2
+  }
+ }
+}

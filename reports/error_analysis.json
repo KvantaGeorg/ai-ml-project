@@ -116,18 +116,18 @@
    "why": "unusual name (hyphens, digits or rare TLD)"
   },
   {
+   "host": "mtj98n9831rnj9nf9ngsdf8gu8.xyz",
+   "score": 0.954,
+   "text": 4.9,
+   "popularity": -2.34,
+   "why": "probably mislabelled: 4+ digits in a row"
+  },
+  {
    "host": "bsbsb.top",
    "score": 0.954,
    "text": 2.56,
    "popularity": 0.0,
    "why": "unusual name (hyphens, digits or rare TLD)"
-  },
-  {
-   "host": "mtj98n9831rnj9nf9ngsdf8gu8.xyz",
-   "score": 0.954,
-   "text": 4.9,
-   "popularity": -2.35,
-   "why": "probably mislabelled: 4+ digits in a row"
   },
   {
    "host": "moon61fishs.xyz",
@@ -352,14 +352,14 @@
    "host": "smbcnikko.co.jp",
    "score": 0.003,
    "text": -3.37,
-   "popularity": -2.86,
+   "popularity": -2.85,
    "why": "plain-looking name: nothing in the address gives it away"
   },
   {
    "host": "google.nl",
    "score": 0.004,
    "text": -2.08,
-   "popularity": -3.99,
+   "popularity": -3.98,
    "why": "plain-looking name: nothing in the address gives it away"
   },
   {
@@ -380,7 +380,7 @@
    "host": "google.hu",
    "score": 0.004,
    "text": -2.05,
-   "popularity": -3.91,
+   "popularity": -3.9,
    "why": "plain-looking name: nothing in the address gives it away"
   },
   {
@@ -429,7 +429,7 @@
    "host": "graces.airbridge.io",
    "score": 0.007,
    "text": -3.1,
-   "popularity": -2.28,
+   "popularity": -2.29,
    "why": "page on a popular platform (airbridge.io)"
   },
   {
@@ -492,29 +492,22 @@
    "host": "google.lu",
    "score": 0.01,
    "text": -1.32,
-   "popularity": -3.8,
+   "popularity": -3.79,
    "why": "plain-looking name: nothing in the address gives it away"
   },
   {
    "host": "web.archive.org",
    "score": 0.01,
    "text": -2.93,
-   "popularity": -2.1,
+   "popularity": -2.11,
    "why": "page on a popular platform (archive.org)"
   },
   {
    "host": "streamable.com",
    "score": 0.011,
    "text": -2.22,
-   "popularity": -2.81,
+   "popularity": -2.8,
    "why": "hacked or abused old site (domain 23 years old)"
-  },
-  {
-   "host": "google.lt",
-   "score": 0.011,
-   "text": -1.21,
-   "popularity": -3.8,
-   "why": "plain-looking name: nothing in the address gives it away"
   },
   {
    "host": "app.pandadoc.com",
@@ -522,6 +515,13 @@
    "text": -2.72,
    "popularity": -2.29,
    "why": "page on a popular platform (pandadoc.com)"
+  },
+  {
+   "host": "google.lt",
+   "score": 0.011,
+   "text": -1.21,
+   "popularity": -3.79,
+   "why": "plain-looking name: nothing in the address gives it away"
   },
   {
    "host": "go.pardot.com",

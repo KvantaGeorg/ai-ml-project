@@ -9,7 +9,7 @@ Live at scn.qntm.lt. Student ML project, December 2026.
 |---|---|---|
 | Byte CNN, byte Transformer (2 layers, 64-dim), TF-IDF character n-gram logistic regression | the hostname only (`login.example.com`), max 256 bytes | browser |
 | Calibrated stacking ensemble (logistic regression on the three logits) | the three model scores | browser |
-| **Learned stage 2** (logistic regression, 8 features) | ensemble logit, Tranco popularity of the registrable domain (bare domain / subdomain), "phishing seen on subdomains of this domain", brand imitation (homoglyph, brand name in another domain, one-letter typo, brand with a different ending) | browser |
+| **Learned stage 2** (logistic regression, 7 features) | ensemble logit, Tranco popularity of the registrable domain (bare domain / subdomain), brand imitation (homoglyph, brand name in another domain, one-letter typo, brand with a different ending) | browser |
 | Learned deep check (logistic regression) | stage-2 logit + domain age from RDAP | server (`/api/check`), only for short links, redirects and unsure scores, or on tap |
 
 Non-link QR codes (Wi-Fi, SEPA/EPC payments with IBAN checksum, phone, SMS, e-mail, crypto, 2FA, contacts) are not
@@ -47,6 +47,45 @@ links get a warning. That is why the page says "check the address" for amber and
 **Ablation: rules vs. learning** (`reports/stage2_ablation.json`). The learned stage 2 matches or beats the hand rules
 on every set except one: the "lookalike = red" rule catches more synthetic lookalikes (98% vs 93%), at the cost of
 more false alarms on real subdomains (3.3% vs 2.4%).
+
+**Which parts earn their place** (`scripts/ablation_parts.py`, `reports/ablation_parts.json`; each row is the whole
+pipeline rebuilt without that part):
+
+| Pipeline | PhiUSIIL F1 | Holdout F1 | False alarms, Wikidata sites | Subdomains flagged | Later phishing caught |
+|---|---|---|---|---|---|
+| All three models (live) | 0.748 | 0.875 | 5.9% | 2.4% | 90.3% |
+| Without Transformer | 0.737 | 0.876 | 5.5% | 2.9% | 90.7% |
+| Without CNN | 0.753 | 0.875 | 7.9% | 2.2% | 90.1% |
+| Without TF-IDF logistic regression | 0.721 | 0.866 | 5.6% | 3.0% | 88.2% |
+| TF-IDF logistic regression only | 0.726 | 0.873 | 8.6% | 3.0% | 90.3% |
+| **No address model** (popularity + brand only) | 0.050 | 0.206 | 0.1% | 0.8% | 13.1% |
+
+- The address models do the work: popularity alone is a coin flip on PhiUSIIL (AUC 0.51) and catches 13% of later phishing.
+- The same row shows why the fresh holdout is **optimistic**: popularity alone reaches AUC 0.84 there, because its
+  legitimate sites come from Tranco, the same list the popularity feature reads.
+- The TF-IDF logistic regression is the strongest single part. The Transformer adds about 0.01 F1 on PhiUSIIL. The
+  CNN does not change F1, but it lowers false alarms (PhiUSIIL 4.7% -> 4.0%, Wikidata sites 7.9% -> 5.9%): a pipeline
+  without it fails the promotion gate, so all three stay.
+- `abused_sub` was removed from stage 2 on 9 Dec: it fired on 9 fitting rows (none phishing) and on no row of the main
+  test sets; every metric is unchanged without it. The negative weight of `brand_tld` (a brand name with another
+  ending, usually a national site of the brand) is right: 46 fitting rows, 6.5% phishing.
+
+**A fair check for false alarms: sites that are not from Tranco** (`scripts/collect_wikidata_legit.py`). 12,600
+official websites from Wikidata (universities, museums, towns, companies, clubs...; chosen by editors, not by traffic;
+5% are in our popularity table), no domain seen in our data; half is a test set.
+
+| | Flagged on Wikidata sites | With 2026 holdout phishing: F1 / AUC |
+|---|---|---|
+| Models only (no stage 2) | 2.6% | 0.877 / 0.937 |
+| Live stage 2 | 5.9% | 0.869 / 0.926 |
+| Candidate: stage 2 also fitted on the other Wikidata half | 3.3% | 0.875 / 0.931 |
+
+This is the weak side of stage 2: in its fitting data every fresh legitimate site came from Tranco, so "not in the
+popularity table" looks suspicious to it, and small honest sites pay for it. Stage 2 still earns its place on real
+subdomains (6.4% -> 2.4%) and unseen-brand lookalikes (86% -> 93%). The candidate fixes most of it and also lowers
+false alarms on PhiUSIIL (4.0% -> 2.1%) and the holdout (5.4% -> 4.2%), but it flags more real subdomains (2.4% ->
+3.2%), which fails the promotion gate by 0.3 points, and it catches slightly less later phishing (90.3% -> 89.4%).
+It is not live (`python scripts/train_stage2.py --wiki`, `reports/stage2_ablation_wiki.json`).
 
 **What did not help** (kept as results): HTTPS certificate facts (trusted?, free CA?, age) added nothing on top of
 stage 2 (AUC 0.958 → 0.958); more training data of the same kind (v7) gave no clear gain; Tranco "hard negatives"
