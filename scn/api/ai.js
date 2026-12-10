@@ -169,4 +169,4 @@ module.exports = async (req, res) => {
   }
   return res.status(200).json({ sent: link.url, cached: false, opinions: out });
 };
-module.exports.internals = { clean, tidy, prompt, why, SCHEMA, SYSTEM, clients, made };
+module.exports.internals = { clean, tidy, prompt, why, askClaude, SCHEMA, SYSTEM, clients, made };

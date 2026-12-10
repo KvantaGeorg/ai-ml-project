@@ -592,3 +592,19 @@ Two questions had no measured answer: "is it just a popularity list?" and "do yo
   for now; `api/ai.js` asks every provider in its list in parallel, so it can be added later.
 - Files: `scn/api/ai.js`, `scn/package.json` (the SDK, pinned), `scn/tests/ai.test.js` (7 tests, fake client, no
   network, no cost).
+
+### How good is Claude where our model is unsure? (10 Dec)
+- Set: 3,626 random sites from the PhiUSIIL test set (one link per site), scored with the site's own code. Our model was
+  in the yellow zone (score 0.3-0.7) on 695 of them (19%). 100 of those were sent to Claude with the exact prompt,
+  schema and link clean-up of the site (`scripts/claude_contested.js`). 38 phishing, 62 safe. Cost about $1.
+- Our model on these 100 at threshold 0.5: accuracy 0.60, F1 0.355 (13 false alarms, 27 misses). That is no better
+  than saying "safe" every time (0.62). Expected: these are exactly the links it is unsure about, and the site shows
+  them as yellow, not as a verdict.
+- Claude said "unsure" on 51 of the 100. On the 49 where it decided it was right 46 times (94%): 36 safe and 10
+  phishing correct, 1 false alarm (sow-fca.tokyo), 2 misses (plain-looking company homepages).
+- So Claude does not see much more than our model in a bare site name: half the time it also cannot tell. But when it
+  does commit, it is usually right, and its reasons are readable. That fits its place on the page: a second opinion,
+  not a replacement for the score.
+- Caveats: only 100 links; PhiUSIIL is public since 2024 and may be in Claude's training data (optimistic). Many
+  phishing links in PhiUSIIL use plain http and the safe ones https://www., a dataset quirk Claude also picks up.
+  Nothing was tuned on this result. Files: `reports/claude_contested.csv`, `reports/claude_contested.json`.
