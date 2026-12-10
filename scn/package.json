@@ -1,0 +1,11 @@
+{
+  "name": "scn",
+  "private": true,
+  "description": "SCN QR phishing checker: static page + Vercel functions in api/",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "1.19.0"
+  }
+}

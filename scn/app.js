@@ -4,6 +4,14 @@ function renderExplain(items){const box=$('explain');box.replaceChildren();const
  for(const it of items){const s=document.createElement('span');s.textContent=it.char;const a=Math.min(1,Math.abs(it.effect)/m);
   s.style.backgroundColor=it.effect>=0?`rgba(232,72,72,${(a*.75).toFixed(2)})`:`rgba(46,170,110,${(a*.7).toFixed(2)})`;s.title=(it.effect>=0?'+':'')+it.effect.toFixed(2)+' log-odds';box.append(s);}}
 const ICON={ok:'✓',warn:'!',bad:'✕',unknown:'?'};
+const AI_ST={phishing:'bad',unsure:'warn',safe:'ok'},AI_WORD={phishing:'Phishing',unsure:'Not sure',safe:'Looks safe'};
+async function askAI(){const b=$('ai-button');b.disabled=true;b.textContent='Asking Claude…';const list=$('ai-list');list.replaceChildren();
+ const row=(st,head,text,note)=>{const li=document.createElement('li');li.className='st-'+st;const i=document.createElement('b');i.textContent=ICON[st]||'?';const t=document.createElement('div');const h=document.createElement('strong');h.textContent=head;const p=document.createElement('p');p.textContent=text;t.append(h,p);if(note){const n=document.createElement('p');n.className='micro-note';n.textContent=note;t.append(n);}li.append(i,t);list.append(li);};
+ try{const r=await fetch('api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:lastURL}),signal:AbortSignal.timeout(45000)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Could not ask Claude.');
+  for(const o of d.opinions){if(o.error){row('unknown',`${o.label} (${o.company})`,o.error);continue;}
+   row(AI_ST[o.verdict]||'unknown',`${o.label}: ${AI_WORD[o.verdict]||o.verdict}`+(o.confidence!=null?` · ${o.confidence}% sure`:''),o.reason,`${o.model}${d.cached?' · saved answer from today':''} · saw: ${d.sent}`);}
+  b.textContent='Claude answered';
+ }catch(e){row('unknown','Claude',e.message||'Could not ask Claude.');b.disabled=false;b.textContent='Ask Claude again';}}
 async function deepCheck(){const b=$('deep-button');b.disabled=true;b.textContent='Checking…';const list=$('deep-list');list.replaceChildren();
  try{const r=await fetch('api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:lastURL}),signal:AbortSignal.timeout(25000)});const d=await r.json();if(!r.ok)throw new Error(d.error||'Deep check failed.');
   for(const c of d.checks){const li=document.createElement('li');li.className='st-'+c.status;const i=document.createElement('b');i.textContent=ICON[c.status]||'?';const t=document.createElement('div');const h=document.createElement('strong');h.textContent=c.label;const p=document.createElement('p');p.textContent=c.detail;t.append(h,p);
@@ -191,7 +199,7 @@ async function check(url){
     const auto=SHORT.has(data.domain)?'it is a short link':data.redirect?'the link forwards to another address':lastV!=null&&lastV>=.3&&lastV<.7?'the models are unsure':null;
     if(auto){$('deep-auto').hidden=false;$('deep-auto').textContent=`Deep check started automatically because ${auto}.`;setTimeout(deepCheck,0);}
     if(P&&P.url){$('text-note').hidden=false;$('text-note').textContent='The QR code contains text with this link inside: “'+raw.slice(0,160)+(raw.length>160?'…':'')+'”. Only the link was checked.';}
-    lastURL=data.url;$('deep-list').replaceChildren();$('deep-summary').hidden=true;$('deep-fused').hidden=true;$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';
+    lastURL=data.url;$('deep-list').replaceChildren();$('deep-summary').hidden=true;$('deep-fused').hidden=true;$('deep-button').disabled=false;$('deep-button').textContent='Deep check ↗';$('ai-list').replaceChildren();$('ai-button').disabled=false;$('ai-button').textContent='Ask Claude ↗';
     status('');$('result').hidden=false;$('result').scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){if(request===requestNumber)status(e.message||'Could not check this link.');}
 }
@@ -249,7 +257,7 @@ evidence();
  const show=()=>{b.textContent=v.paused?'▶':'❚❚';b.setAttribute('aria-label',v.paused?'Play the film':'Pause the film');};
  b.onclick=()=>{off=!v.paused;v.paused?v.play().catch(()=>{}):v.pause();};v.onplay=v.onpause=show;show();
  new IntersectionObserver(([e])=>{if(e.isIntersecting&&!off)v.play().catch(()=>{});else v.pause();},{threshold:.5}).observe(v);})();
-$('deep-button').onclick=deepCheck;
+$('deep-button').onclick=deepCheck;$('ai-button').onclick=askAI;
 
 SCN.warm().catch(()=>status('Model files could not be loaded. Refresh the page.'));
 if(new URLSearchParams(location.search).has('scan'))status('Tap Scan QR code to start the camera.');

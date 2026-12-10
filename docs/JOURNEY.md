@@ -563,3 +563,32 @@ Two questions had no measured answer: "is it just a popularity list?" and "do yo
 - "The model" section shows only the current model: three models, all together, + stage 2. The v3/v4/v5 history rows,
   the old calibration picture and stale texts ("60,000 hostnames", "built on the day of the defence") are gone; the
   history stays in this file. The five wrong examples moved to a link to the "Where it fails" page. v6.15.
+
+
+### The presentation and five documented failures (9 Dec)
+- Course template filled in: five slides (project, problem, models, results and five failures, live demo). The file
+  is in `data/presentation/` (not in git).
+- The two numbers on the results slide are F1 on the PhiUSIIL test: baseline 0.686, full model 0.748.
+- The five failures are now from the same test set as the numbers, and are in the README. The first version used
+  holdout examples (`google.it`, `web.archive.org`, `app.pandadoc.com`); they were correct but read as "PandaDoc is
+  phishing", because the phishing was one page on an honest site.
+- Wording fixed after review: the CNN is the best single model (F1 0.727; baseline 0.686; Transformer 0.664), but
+  removing the baseline hurts the most (0.748 -> 0.721). So "the simple model is the strongest part" was not exact.
+- The test set has 34,649 addresses on 29,638 different sites; no site is shared with training.
+
+### After the defence: "Ask Claude", a second opinion (10 Dec)
+- The defence was on 10 Dec; this is the first change after it. A new button under Deep check asks Claude
+  (`claude-opus-5-5`, low effort) for its own verdict: phishing / safe / unsure, how sure, and one short reason.
+- It is shown next to our result and is NOT mixed into our score, so the measured numbers (F1 0.748 etc.) still
+  describe our model alone. Claude does not see our score, so its opinion is independent.
+- What leaves our server: only the link without the part after "?" and "#"; e-mail addresses and long codes with digits
+  in the path are masked. Nobody opens the page. In the prompt the link is marked as untrusted data, and the answer must
+  match a fixed JSON schema (structured outputs), so text inside a QR code cannot make the page show anything else.
+- First version masked every long word with dashes; the test caught that it also hid "secure-account-verification",
+  which is exactly the kind of sign Claude should see. Now only strings with digits are masked.
+- Cost guard: 5 a minute per IP, and with the Upstash store 20 a day per person, 300 a day in total
+  (`AI_DAILY_LIMIT`), same link from a 24-hour cache. A monthly spend limit is set in the Claude Console.
+- The key (`ANTHROPIC_API_KEY`) lives only in Vercel. ChatGPT was planned as a second opinion too but is left out
+  for now; `api/ai.js` asks every provider in its list in parallel, so it can be added later.
+- Files: `scn/api/ai.js`, `scn/package.json` (the SDK, pinned), `scn/tests/ai.test.js` (7 tests, fake client, no
+  network, no cost).
